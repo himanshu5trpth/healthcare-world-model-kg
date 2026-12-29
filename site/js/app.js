@@ -45,8 +45,8 @@ const DESTINATION_SUBTOOLS = {
   ],
   evidence: [
     {id:'papers',label:'Paper explorer'},
-    { id: 'claim-explorer', label: 'Trace a claim' },
-    { id: 'paper-comparison', label: 'Compare papers' },
+    { id: 'claim-explorer', label: 'Trace a claim · 211 papers' },
+    { id: 'paper-comparison', label: 'Compare papers · 211' },
     { id: 'bring-your-own-paper', label: 'Check a PDF' },
   ],
   discover: [
@@ -591,14 +591,14 @@ class AVAObservatoryApp {
 
     if (dest === 'evidence') {
       if (sub === 'paper-comparison') {
-        this.updateIslandStatus('Paper Comparison Matrix (2–5 Papers)');
+        this.updateIslandStatus('Compare 2–5 of 211 papers');
         await this.evidenceTools.renderPaperComparison(host);
       } else if (sub === 'bring-your-own-paper') {
         this.updateIslandStatus('Bring Your Own Paper (Local Browser PDF Audit)');
         this.evidenceTools.renderBringYourOwnPaper(host);
       } else {
         if (extra.claim) this.evidenceTools.selectClaim(extra.claim);
-        this.updateIslandStatus('Claim-to-Evidence Explorer (Live Verified 60/95)');
+        this.updateIslandStatus('Trace a claim · 211 papers');
         await this.evidenceTools.renderClaimExplorer(host);
       }
       return;
@@ -1342,6 +1342,7 @@ class AVAObservatoryApp {
       this.selectedIdx = msg.details.idx;
       this.selectedNodeSummary = { idx: msg.details.idx, id: msg.details.node.id, label: msg.details.label };
       this.selectedLabelText = `[${msg.details.node.class_id}] ${msg.details.label}`;
+      this.revealSelection();
       this.inspector.showNode(msg.details);
       this.worker.postMessage({ type: 'getNeighbors', idx: msg.details.idx, depth: 1 });
       this.requestArchExplanationIfActive(msg.details.idx, -1);
@@ -1357,6 +1358,7 @@ class AVAObservatoryApp {
       this.selectedEdgeId = msg.details.edge?.id || null;
       this.selectedIdx = -1;
       this.selectedNodeSummary = null;
+      this.revealSelection();
       this.inspector.showEdge(msg.details);
       this.requestArchExplanationIfActive(-1, msg.details.edgeIdx);
       return;
@@ -1507,6 +1509,19 @@ class AVAObservatoryApp {
     });
   }
 
+  revealSelection() {
+    const overview = document.getElementById('graph-breadth-details');
+    if (overview) {
+      if (this.restoreOverview == null) this.restoreOverview = overview.open;
+      overview.open = false;
+    }
+    this.setPanelCollapsed('right', false);
+    if (this.workspaceTab === 'architecture') this.showEntityInspectorInArch();
+    const panel = document.getElementById('right-panel');
+    if (panel) panel.scrollTop = 0;
+    this.scheduleRendererResize();
+  }
+
   selectNode(idx, focus = false) {
     if (this.workspaceTab === 'architecture') this.showEntityInspectorInArch();
     if (!this.contextDrawerOpen && window.matchMedia('(max-width: 1100px)').matches) {
@@ -1558,6 +1573,9 @@ class AVAObservatoryApp {
     this.activePathNodes = [];
     this.els.selectedLabel.classList.add('hidden');
     this.inspector.clear();
+    const overview = document.getElementById('graph-breadth-details');
+    if (overview && this.restoreOverview != null) overview.open = this.restoreOverview;
+    this.restoreOverview = null;
     if (this.webglReady) {
       this.renderer.setSelectionHighlight(-1, [], []);
       if (this.workspaceTab === 'graph') this.renderer.clearOverlay();

@@ -120,11 +120,11 @@ export class EvidenceToolsView {
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
           h('div', { class: 'ava-sec-kicker' }, 'Claim-to-Evidence Traceability & Inverse Paper Audit'),
-          h('h2', { class: 'ava-sec-title' }, 'Every Headline Claim Traced to Numerators, Denominators & Exclusions'),
+          h('h2', { class: 'ava-sec-title' }, 'Trace a claim across 211 papers'),
           h(
             'p',
             { class: 'ava-sec-lead' },
-            'Inspect any empirical finding, synthetic benchmark, post hoc follow-up, author synthesis, or proposed requirement—or flip the direction to inspect every claim a specific paper enters and why.'
+            'Choose a claim to see which papers count, which do not and why. All 211 papers are searchable. The capability audit uses the 95 graded papers.'
           ),
         ]),
         h('div', { style: 'display:flex;flex-direction:column;gap:6px;align-items:flex-end;' }, [
@@ -590,11 +590,11 @@ export class EvidenceToolsView {
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
           h('div', { class: 'ava-sec-kicker' }, 'Side-by-Side Evidence & Unknowns Matrix'),
-          h('h2', { class: 'ava-sec-title' }, 'Compare 2 to 5 Papers Across Capability, Readiness, Causal Gates & Governance'),
+          h('h2', { class: 'ava-sec-title' }, 'Compare 2 to 5 of 211 papers'),
           h(
             'p',
             { class: 'ava-sec-lead' },
-            'Directly contrast architectural modules, strict/main/lenient equation checks, translational facets, and verbatim evidence quotes. Unassessed fields remain explicitly marked null—never coerced to zero.'
+            'Compare modules, readiness and evidence across the selected papers. A missing assessment does not count as a failed check.'
           ),
         ]),
         h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;' }, [

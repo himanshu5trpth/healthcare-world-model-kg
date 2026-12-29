@@ -130,6 +130,9 @@ export class Inspector {
 
   showNode(details) {
     if (!details) return;
+    this.activeTab = 'details';
+    this.updateTabButtons();
+    this.els.body.scrollTop = 0;
     this.currentSelection = { kind: 'node', data: details };
     const n = details.node;
     const style = getClassStyle(n.class_id);
@@ -157,6 +160,7 @@ export class Inspector {
 
     this.els.title.textContent = details.label || n.id;
     this.els.subtitle.textContent = n.id;
+    this.els.subtitle.title = details.registry?.title || n.id;
     this.els.quickActions.classList.remove('hidden');
     this.els.btnPaperView.classList.toggle('hidden', !details.paperId);
 
@@ -165,6 +169,9 @@ export class Inspector {
 
   showEdge(details) {
     if (!details) return;
+    this.activeTab = 'details';
+    this.updateTabButtons();
+    this.els.body.scrollTop = 0;
     this.currentSelection = { kind: 'edge', data: details };
     const ed = details.edge;
 
@@ -563,7 +570,7 @@ export class Inspector {
       }
 
       bar.appendChild(row);
-      this.els.body.appendChild(bar);
+      this.els.body.prepend(bar);
     }
 
     // Specialized Assertion card
