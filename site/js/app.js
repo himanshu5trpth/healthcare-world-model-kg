@@ -123,7 +123,6 @@ class AVAObservatoryApp {
       stateProgress: document.getElementById('state-progress'),
       stateActions: document.getElementById('state-actions'),
       loadingPill: document.getElementById('loading-pill'),
-      snapshotMeta: document.getElementById('snapshot-meta'),
       headerCounts: document.getElementById('header-counts'),
       visibleCounts: document.getElementById('visible-counts'),
       hoverLabel: document.getElementById('hover-label'),
@@ -457,6 +456,7 @@ class AVAObservatoryApp {
         if (validDest === 'architecture' && resolvedSub === 'blueprint') {
           this.setWorkspaceTab('architecture');
           if (extraParams.comp) {
+            this.archView.setLayoutPreset('diagram');
             this.archView.pinComponentWhenReady(extraParams.comp);
           }
           this.updateIslandStatus('Architecture Blueprint · 15 components & 270 KG evidence paths');
@@ -863,7 +863,9 @@ class AVAObservatoryApp {
       pill.addEventListener('click', () => {
         const modId = pill.dataset.miniMod;
         document.querySelectorAll('[data-mini-mod]').forEach((p) => p.classList.toggle('is-pinned', p === pill));
-        this.selectNodeById(modId);
+        const comp = ['intake','encode','belief','actions','transition','rollout','outcomes','planner','guard','presentation'][Number(modId.slice(1))-1];
+        document.getElementById('graph-breadth-details').open=false;
+        this.navigateTo('architecture','blueprint',{comp});
       });
     });
     document.getElementById('btn-mini-open-arch')?.addEventListener('click', () => this.navigateTo('architecture', 'blueprint'));
@@ -1273,9 +1275,6 @@ class AVAObservatoryApp {
         webglReady: this.webglReady,
       });
 
-      const snapDate = (this.manifest.snapshot_time_utc || '').replace('T', ' ').replace('Z', ' UTC');
-      this.els.snapshotMeta.textContent = `#${(this.manifest.snapshot_hash || '').slice(0, 12)}`;
-      this.els.snapshotMeta.title = `Snapshot ${snapDate} · #${this.manifest.snapshot_hash}`;
       const paperLink=(text,subset)=>{
         const a=document.createElement('a');
         a.textContent=text;

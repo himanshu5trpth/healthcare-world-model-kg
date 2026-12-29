@@ -20,7 +20,8 @@ export function drawGroups(series,cfg,onPick){
  bars.forEach((b,i)=>{
  const x=X(i),y=Y(b.value),color='hsl('+((205+i*137)%360)+',65%,53%)',g=mark('g',{tabindex:0,role:'button',style:'cursor:pointer'});
  const value=box?b.stats.map(v=>+v.toFixed(3)).join(' / '):+b.value.toFixed(3);
- mark('title',{},b.label+' · '+value,g);g.onclick=()=>onPick(b,value);g.onkeydown=e=>{if(e.key==='Enter')g.onclick()};
+ mark('title',{},b.label+' · '+value,g);g.onclick=()=>onPick(b,value);g.setAttribute('aria-label',b.label+' · '+value);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}};
+ if(cfg.mode==='area')mark('rect',{x:x-step/2,y:43,width:step,height:260,fill:'transparent'},null,g);
  if(donut){
  const percent=b.value*100/total;
  mark('circle',{cx:192,cy:197,r:117,fill:'none',stroke:color,'stroke-width':55,pathLength:100,'stroke-dasharray':percent+' '+(100-percent),'stroke-dashoffset':-offset,transform:'rotate(-90 192 197)'},null,g);offset+=percent;

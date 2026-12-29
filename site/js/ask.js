@@ -1,6 +1,6 @@
 export function reviewFlag(selected=()=>[]){
  const flag=document.createElement('button');
- flag.type='button';flag.textContent='⚑ Ask another model';flag.className='ask-flag';
+ flag.type='button';flag.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-3px;margin-right:6px" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 22V4Q9 1 13 4T21 4V15Q17 18 13 15T5 15"/></svg>Ask another model';flag.className='ask-flag';
  flag.onclick=()=>{
   const dialog=document.createElement('dialog');dialog.className='lab lab-dialog review-prompt';
   dialog.setAttribute('aria-label','Ask another model');
@@ -9,7 +9,7 @@ export function reviewFlag(selected=()=>[]){
   const ids=Array.from(selected());
   const topic=document.querySelector('.theater h2, .results h2, main h1, .ava-sec-title')?.textContent;
   const base=new URL('./',location.href);
-  area.value=[
+  area.style.cssText='display:block;width:100%;max-width:none;box-sizing:border-box;min-height:220px;font:inherit;line-height:1.55;color:inherit;background:var(--obs-surface-1);padding:16px;border:1px solid var(--obs-border);border-radius:10px';area.value=[
    'Act as an independent reviewer of AVA, a research project on healthcare world models. Question the claims in the linked view and answer the questions using verifiable evidence.',
    'View: '+location.href,
    topic?'Focus: '+topic:'',
@@ -28,7 +28,7 @@ export function reviewFlag(selected=()=>[]){
    try{await navigator.clipboard.writeText(area.value);status.textContent='Prompt copied'}
    catch{area.focus();area.select();status.textContent='Selected. Press Ctrl+C or ⌘C to copy.'}
   };
-  dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal()
+  dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();area.scrollTop=0
  };
  return flag
 }

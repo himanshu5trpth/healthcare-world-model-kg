@@ -43,10 +43,10 @@ export function install(app,tools){
  const items=Object.entries(tools).flatMap(([dest,list])=>list.map(x=>({...x,dest})));
  const open=(id)=>{const item=items.find(x=>x.id===id);app.navigateTo(item.dest,id)};
  nav.append(btn('All tools',()=>{
- const box=popup('Find a tool');box.innerHTML='<input type="search" aria-label="Search tools" placeholder="Search by task or topic"><div class="tiles"></div>';
+ const box=popup('Find a tool');box.closest('dialog').classList.add('tool-finder');box.innerHTML='<input type="search" aria-label="Search tools" placeholder="Search by task or topic"><div class="tiles"></div>';
  const search=box.firstChild;search.focus();search.oninput=()=>{box.lastChild.replaceChildren();for(const item of items){
  if(!(item.dest+' '+item.label+' '+help[item.id]).toLowerCase().includes(search.value.toLowerCase()))continue;
- const card=document.createElement('article');card.innerHTML='<small></small><p></p>';card.firstChild.textContent=item.dest;card.lastChild.textContent=help[item.id];card.firstChild.after(btn(item.label,()=>{box.closest('dialog').close();open(item.id)}));card.append(helpButton(item.id,item.label));box.lastChild.append(card)
+ const card=document.createElement('article');card.innerHTML='<small></small><p></p>';card.firstChild.textContent=item.dest;card.lastChild.textContent=help[item.id];card.firstChild.after(btn(item.label,()=>{box.closest('dialog').close();open(item.id)}));box.lastChild.append(card)
  }if(!box.lastChild.children.length)box.lastChild.textContent='No matching tools. Try a shorter search.'};search.oninput()
  }));
  for(const [id,name] of Object.entries({stories:'▶ Run a story',papers:'Papers · 211','chart-builder':'Live charts · XYZ',downloads:'Downloads'})){

@@ -746,7 +746,7 @@ async function initializeGraph() {
   paperIdsSorted = registry.map((r) => r.paper_record_id).sort();
 
   // Try IndexedDB cache for pre-parsed nodes/edges/layout
-  postProgress(18, `Checking local cache (${snapHash})…`);
+  postProgress(18, 'Checking local cache.');
   const cached = await readCache(snapHash);
 
   let catalogRaw, nodesRaw, edgesRaw;

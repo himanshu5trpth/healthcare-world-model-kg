@@ -86,7 +86,29 @@ export function story(host,app,id,autoplay=false){
  draw(prefix,-1,'');show('Follow the request','The story pauses for your decision.');$('.run').onclick=async()=>{
   if(!await play(prefix,0,fork,''))return;
   const options=[[bad,mistake],[good,replay]];if(['release','authority'].includes(id))options.reverse();
-  show('Your decision',q,options);$('.answers button').focus({preventScroll:true})
+  show('Your decision',q);
+  scene.hidden=true;
+  const overlay=document.createElement('dialog');
+  overlay.className='lab decision-card';
+  overlay.setAttribute('aria-labelledby','decision-title');
+  overlay.innerHTML='<small>Simulated case · Your decision</small><h2 id="decision-title"></h2><p></p><div class="choices"></div><button class="leave">Restart case</button>';
+  overlay.querySelector('h2').textContent=q;
+  overlay.querySelector('p').textContent=setup;
+  for(const [answer,choose] of options){
+   const b=document.createElement('button');b.textContent=answer;
+   b.onclick=()=>{overlay.close();overlay.remove();scene.hidden=false;choose()};
+   overlay.querySelector('.choices').append(b)
+  }
+  const restart=()=>{overlay.close();overlay.remove();story(host,app,id)};
+  overlay.querySelector('.leave').onclick=restart;
+  overlay.oncancel=e=>{e.preventDefault();restart()};
+  $('.screen').append(overlay);
+  const rect=$('.map').getBoundingClientRect();
+  overlay.showModal();
+  const clamp=(pos,length,max)=>Math.max(10,Math.min(pos-length/2,max-length-10))+'px';
+  overlay.style.left=clamp(rect.left+rect.width/2,overlay.offsetWidth,innerWidth);
+  overlay.style.top=clamp(rect.top+rect.height/2,overlay.offsetHeight,innerHeight);
+  overlay.querySelector('.choices button').focus({preventScroll:true})
  };
  if(matchMedia('(min-width:801px)').matches)root.querySelector('aside').insertBefore(scene,$('.answers'));
  if(autoplay)$('.run').click();

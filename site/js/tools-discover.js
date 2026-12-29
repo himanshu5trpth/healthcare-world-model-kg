@@ -905,7 +905,7 @@ export class DiscoverToolsView {
     stageCard.appendChild(
       h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;' }, [
         h('div', {}, [
-          h('strong', { style: 'font-size:14px;' }, `${dataset.title} (${dataset.rows.length} rows)`),
+          h('strong', { style: 'font-size:14px;' }, dataset.title),
           h('div', { style: 'font-size:11.5px;color:var(--obs-ink-muted);' }, dataset.note),
         ]),
         h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;' }, [
@@ -952,29 +952,7 @@ export class DiscoverToolsView {
     // Render visual chart
     stageCard.appendChild(this.renderVisualChart(chartBuild, dataset, cfg, container));
 
-    // Mark Provenance Drill-down
-    if (this.selectedMarkProvenance) {
-      const mp = this.selectedMarkProvenance;
-      stageCard.appendChild(
-        h('div', { class: 'ava-callout ava-callout-info', style: 'margin-top:12px;' }, [
-          h('strong', { style: 'display:block;margin-bottom:4px;' }, `Selected Mark Provenance: ${mp.label} (${mp.valueLabel})`),
-          (mp.paperIds || []).length > 0
-            ? h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;' },
-                mp.paperIds.slice(0, 40).map((pid) =>
-                  createLocateInGraphButton({
-                    targetId: `paper:${pid}`,
-                    label: `[${pid}]`,
-                    reason: `Contributes to chart mark "${mp.label}"`,
-                    onLocate: this.onLocateInGraph,
-                    compact: true,
-                  })
-                )
-              )
-            : h('div', { style: 'font-family:var(--font-mono);font-size:11.5px;' }, mp.detail || 'Aggregate benchmark row.'),
-        ])
-      );
-    }
-
+    stageCard.appendChild(h('p',{class:'hint-note'},'Select a point to see its value and contributing rows.'));
     // Accessible Data Table
     if (cfg.showTable) {
       stageCard.appendChild(this.buildAccessibleDataTable(chartBuild.tableRows));
@@ -1187,7 +1165,7 @@ export class DiscoverToolsView {
             x: xv,
             y: yv,
             value: v,
-            paperIds: matching.map((m) => m.paper_record_id).filter(Boolean),
+            records: matching, paperIds: matching.map((m) => m.paper_record_id).filter(Boolean),
           });
           tableRows.push({ [cfg.yField]: yv, [cfg.xField]: xv, count: v });
         }
@@ -1211,7 +1189,7 @@ export class DiscoverToolsView {
         return {
           label: `${lo.toFixed(1)}–${hi.toFixed(1)}`,
           value: matching.length,
-          paperIds: matching.map((m) => m.paper_record_id).filter(Boolean),
+          records: matching, paperIds: matching.map((m) => m.paper_record_id).filter(Boolean),
         };
       });
       return {
@@ -1264,7 +1242,7 @@ export class DiscoverToolsView {
         value: cfg.mode==="donut"||cfg.mode==="area"||cfg.mode==="lollipop" ? (cfg.agg==="count"?grp.length:val):val, stats,
         value2: val2,
         ci,
-        paperIds: grp.map((r) => r.paper_record_id).filter(Boolean),
+        records: grp, paperIds: grp.map((r) => r.paper_record_id).filter(Boolean),
         detail: `${grp.length} row(s) in "${k}"`,
       });
     }
@@ -1281,8 +1259,29 @@ export class DiscoverToolsView {
     };
   }
 
+  inspectDatum(cfg) {
+    const point=this.selectedMarkProvenance;
+    this.selectedMarkProvenance=null;
+    const rows=(point.records||[]).filter(Boolean);
+    const metric=cfg.agg==='count'?'Count':cfg.agg+' '+cfg.yField;
+    const ordered=rows.map(row=>Object.fromEntries([...new Set([cfg.xField,cfg.yField,cfg.zField,'seed','method','paper_record_id',...Object.keys(row)])].filter(k=>k in row).map(k=>[k,row[k]])));
+    const dialog=h('dialog',{class:'lab lab-dialog datum','aria-label':'Chart data'},[
+      h('div',{class:'row'},[
+        h('h2',{},cfg.xField.replaceAll('_',' ')+' · '+point.label),
+        h('button',{type:'button',onClick:()=>dialog.close()},'Close')
+      ]),
+      h('strong',{},(cfg.mode==='box'?'Min / Q1 / median / Q3 / max':cfg.mode.startsWith('scatter')?'Coordinates':cfg.mode==='heatmap'||cfg.mode==='histogram'?'Count':metric.replaceAll('_',' '))+' · '+point.valueLabel),
+      h('p',{},this.lastChart.title),
+      h('p',{},rows.length+' contributing rows · '+cfg.xField+' / '+cfg.yField),
+      this.buildAccessibleDataTable(ordered,ordered.length)
+    ]);
+    if(rows.length)dialog.append(h('button',{type:'button',onClick:()=>triggerDownload(this.rowsToCsv(rows),'ava-point.csv','text/csv;charset=utf-8')},'Download these rows'));
+    dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);dialog.showModal()
+  }
+
   renderVisualChart(chartBuild, dataset, cfg, container) {
-    if(['area','lollipop','box','donut'].includes(cfg.mode))return drawGroups(chartBuild,cfg,(b,value)=>{this.selectedMarkProvenance={label:b.label,valueLabel:String(value),paperIds:b.paperIds};this.renderChartBuilder(container)});
+    if(['area','lollipop','box','donut'].includes(cfg.mode))return drawGroups(chartBuild,cfg,(b,value)=>{this.selectedMarkProvenance={label:b.label,valueLabel:String(value),records:b.records,paperIds:b.paperIds};this.inspectDatum(cfg)});
     if (chartBuild.kind === 'scatter_3d') {
       return this.render3DScatterCanvas(chartBuild.points, cfg, container);
     }
@@ -1332,9 +1331,9 @@ export class DiscoverToolsView {
           this.selectedMarkProvenance = {
             label: `${cell.y} × ${cell.x}`,
             valueLabel: `${cell.value} record(s)`,
-            paperIds: cell.paperIds,
+            records:cell.records, paperIds: cell.paperIds,
           };
-          this.renderChartBuilder(container);
+          this.inspectDatum(cfg);
         });
         svg.appendChild(rect);
         const txt = svgEl('text', {
@@ -1398,9 +1397,9 @@ export class DiscoverToolsView {
           this.selectedMarkProvenance = {
             label: pt.label,
             valueLabel: `${cfg.xField}=${pt.x}, ${cfg.yField}=${pt.y}`,
-            paperIds: pt.paperIds,
+            records:[pt.raw], paperIds: pt.paperIds,
           };
-          this.renderChartBuilder(container);
+          this.inspectDatum(cfg);
         });
         svg.appendChild(c);
       });
@@ -1453,10 +1452,10 @@ export class DiscoverToolsView {
           this.selectedMarkProvenance = {
             label: b.label,
             valueLabel: b.ci ? `${(b.ci.estimate * 100).toFixed(1)}% (95% CI [${(b.ci.low * 100).toFixed(1)}%, ${(b.ci.high * 100).toFixed(1)}%])` : String(Number(b.value.toFixed(2))),
-            paperIds: b.paperIds,
+            records:b.records, paperIds: b.paperIds,
             detail: b.detail,
           };
-          this.renderChartBuilder(container);
+          this.inspectDatum(cfg);
         });
         svg.appendChild(r1);
 
@@ -1476,10 +1475,10 @@ export class DiscoverToolsView {
             this.selectedMarkProvenance = {
               label: `${b.label} (${cfg.y2Field})`,
               valueLabel: String(Number(b.value2.toFixed(2))),
-              paperIds: b.paperIds,
+              records:b.records, paperIds: b.paperIds,
               detail: b.detail,
             };
-            this.renderChartBuilder(container);
+            this.inspectDatum(cfg);
           });
           svg.appendChild(r2);
         }
@@ -1495,8 +1494,8 @@ export class DiscoverToolsView {
       } else {
         const dot = svgEl('circle', { cx, cy: yAt(plotVal), r: '4.5', fill: '#B5411C', style: 'cursor:pointer;' });
         dot.addEventListener('click', () => {
-          this.selectedMarkProvenance = { label: b.label, valueLabel: String(b.value), paperIds: b.paperIds, detail: b.detail };
-          this.renderChartBuilder(container);
+          this.selectedMarkProvenance = { label: b.label, valueLabel: String(b.value), records:b.records, paperIds: b.paperIds, detail: b.detail };
+          this.inspectDatum(cfg);
         });
         svg.appendChild(dot);
       }
@@ -1630,9 +1629,9 @@ export class DiscoverToolsView {
         this.selectedMarkProvenance = {
           label: hit.label,
           valueLabel: `${cfg.xField}=${hit.x}, ${cfg.yField}=${hit.y}, ${cfg.zField}=${hit.z}`,
-          paperIds: hit.paperIds,
+          records:[hit.raw], paperIds: hit.paperIds,
         };
-        this.renderChartBuilder(container);
+        this.inspectDatum(cfg);
       }
     });
 
@@ -1688,13 +1687,13 @@ export class DiscoverToolsView {
     return [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\n');
   }
 
-  buildAccessibleDataTable(rows) {
+  buildAccessibleDataTable(rows,limit=100) {
     if (!rows || !rows.length) return h('p', {}, 'No rows.');
     const keys = Object.keys(rows[0]);
     return h('div', { class: 'ava-table-wrap', style: 'margin-top:14px;max-height:280px;' }, [
       h('table', { class: 'ava-table tabular-num' }, [
         h('thead', {}, [h('tr', {}, keys.map((k) => h('th', {}, k)))]),
-        h('tbody', {}, rows.slice(0, 100).map((r) => h('tr', {}, keys.map((k) => h('td', {}, r[k] === null ? 'null' : String(r[k])))))),
+        h('tbody', {}, rows.slice(0, limit).map((r) => h('tr', {}, keys.map((k) => h('td', {}, r[k] === null ? 'null' : String(r[k])))))),
       ]),
     ]);
   }
