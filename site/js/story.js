@@ -46,28 +46,39 @@ export function story(host,app,id,autoplay=false){
   $('.run').hidden=head!=='Follow the request';
  }
  const draw=architectureStage(root);
- async function wait(ms){
+ async function wait(ms,frame){
+  let elapsed=0;
   while(ms>0&&root.isConnected){
-   await new Promise(resolve=>setTimeout(resolve,80));
-   if(advance){advance=false;break}
-   if(!paused&&!document.hidden)ms-=80*Number($('select').value)
+   await new Promise(resolve=>setTimeout(resolve,frame?25:80));
+   if(advance){advance=false;frame?.(1);break}
+   if(!paused&&!document.hidden){
+    const dt=(frame?25:80)*Number($('select').value);
+    ms-=dt;elapsed+=dt;frame?.(elapsed/1080)
+   }
   }
   return root.isConnected
  }
  async function play(path,from,to,color){
   for(let i=from;;i+=Math.sign(to-from)){
-   draw(path,i,color);show(color==='back'?'Tracing back':color==='repair'?'Corrected path':'Following the request',steps[path[i]]);
-   if(!await wait(1600))return false;
+   const back=color==='back',prior=i===from?-1:i-Math.sign(to-from);
+   const frame=draw(path,i,color,prior,fork);
+   const title=back?'Tracing the error back':color==='risk'?'Unchecked path':color==='repair'?'Corrected path':'Following the request';
+   const reason=back?(i===fork?why:'Follow the red route back to the decision that allowed this outcome.'):steps[path[i]];
+   show(title+' · '+$('.step-label').textContent,reason);
+   if(!await wait(i===fork&&back?3600:1750,frame))return false;
    if(i===to)return true
   }
  }
  async function replay(){
+  $('.setup').textContent=fix;
   if(await play(fixed,fork,fixed.length-1,'repair'))show('Correct outcome',win,[['Run again',()=>{story(host,app,id,true)}],['Detailed walkthrough',()=>app.navigateTo('architecture','cases',{story:id})]])
  }
  async function note(head,body){show(head,body);return wait(Math.max(3800,body.length*55))}
  async function mistake(){
   if(!await play(failed,fork,failed.length-1,'risk'))return;
-  if(!await note('What went wrong',loss)||!await note('Why this fails',why))return;
+  if(!await note('What went wrong',loss))return;
+  $('.setup').textContent=loss;
+  if(!await note('Why this fails',why))return;
   if(!await play(failed,failed.length-1,fork,'back'))return;
   if(!await note('The decision · '+({causal:'Score outcomes',intake:'Data adapters',rollout:'Roll out futures',action:'Candidate actions',governance:'Show and approve'})[d.forkComponent],bad)||!await note('Correct input',fix))return;
   await replay()
@@ -77,5 +88,6 @@ export function story(host,app,id,autoplay=false){
   const options=[[bad,mistake],[good,replay]];if(['release','authority'].includes(id))options.reverse();
   show('Your decision',q,options);$('.answers button').focus({preventScroll:true})
  };
+ if(matchMedia('(min-width:801px)').matches)root.querySelector('aside').insertBefore(scene,$('.answers'));
  if(autoplay)$('.run').click();
 }

@@ -18,6 +18,8 @@ const lanes={
  'drift-end':'M890 259 H914 V200 H1107 V130 H1119',
  'belief-action':'M430 58 H445 L462 26 H625 L642 59 H730',
  'action-dynamics':'M730 59 H642','planner-governance':'M896 145 H934',
+ 'causal-guard':'M681 145 H703 Q710 145 710 138 V111 Q710 105 717 105 H904 Q913 105 913 96 V62 Q913 53 922 53 H934',
+ 'rollout-planner':'M497 157 H502 V111 H707 Q717 111 717 121 V136 Q717 145 726 145 H731',
  'rollout-guard':'M497 157 H508 V110 H700 V145 H730 V107 H904 Q913 107 913 98 V62 Q913 53 922 53 H934',
  'rollout-governance':'M497 157 H508 V110 H700 V145 H731 V176 H896 V145 H934'
 };
@@ -39,22 +41,51 @@ export function architectureStage(root){
  root.querySelector('.zoom-out').onclick=()=>scale(zoom-.5);
  root.querySelector('.fit').onclick=()=>scale(1);
  root.querySelector('.expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():root.querySelector('.stage').requestFullscreen();
- return function draw(path,at,color){
+ return function draw(path,at,color,previous=-1,fork=0){
   const back=color==='back',key=path[at];map.dataset.mode=color;
-  map.style.setProperty('--flight',(.95/Number(root.querySelector('select').value))+'s');
+  root.dataset.phase=color;
   status.textContent=(at<0?'Ready':titles[key])+' · '+(at+1)+' / '+path.length;
   progress.max=path.length;progress.value=at+1;svg.replaceChildren();current=bounds[key];
   if(!current)return;
-  const [x,y,w,h]=current,tx=Math.max(4,Math.min(976,x+w/2-99)),ty=y<28?y+h+5:y-27;
-  const routes=[];
+  const parts=[];
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moving=previous>=0&&at!==previous;
+  const active=moving?Math.max(at,previous):-1;
   for(let i=1;i<path.length;i++){
-   const active=i===at+(back?1:0);
-   if(i>at&&!active)continue;
-   const d=lanes[path[i-1]+'-'+path[i]];if(!d)continue;
-   routes.push('<path class="trail '+(active?'travel':'')+'" pathLength="1" d="'+d+'"/>');
-   if(active&&!matchMedia('(prefers-reduced-motion: reduce)').matches)routes.push('<circle r="6"><animateMotion dur="'+(.95/Number(root.querySelector('select').value))+'s" fill="freeze" path="'+d+'" keyPoints="'+(back?'1;0':'0;1')+'" keyTimes="0;1" calcMode="linear"/></circle>')
+   if(i>at&&!back)continue;
+   const d=lanes[path[i-1]+'-'+path[i]];
+   if(!d)throw Error('Missing connector '+path[i-1]+' to '+path[i]);
+   const ink=i===active?'#c6d3df':i<=fork?'#145bba':back&&i<active?'#b82b24':'var(--signal)';
+   parts.push('<path d="'+d+'" fill="none" stroke="white" stroke-width="8" stroke-linejoin="round"/>');
+   parts.push('<path d="'+d+'" fill="none" stroke="'+ink+'" stroke-linejoin="round" stroke-width="4" '+(back&&i>=active?'stroke-dasharray="7 4"':'')+'/>');
+   if(i===active)parts.push('<path class="flight" fill="none" stroke="var(--signal)" stroke-width="6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" d="'+d+'"/>')
   }
-  svg.innerHTML=routes.join('')+'<rect class="target" rx="6" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/><rect class="tag" x="'+tx+'" y="'+ty+'" width="198" height="23" rx="5"/><text x="'+(tx+99)+'" y="'+(ty+16)+'">'+titles[key]+'</text>';
-  center(current)
+  for(let i=0;i<=Math.max(at,previous);i++){
+   const [x,y,w,h]=bounds[path[i]];
+   parts.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="none" stroke="'+(i<fork?'#145bba':'var(--signal)')+'" stroke-opacity=".68" stroke-width="2.2" stroke-dasharray="6 3"/>')
+  }
+  parts.push('<g class="traveller"><circle r="13" opacity=".35"/><circle r="7"/></g><g class="focus-box"><rect class="target" rx="6"/><rect class="tag" width="198" height="22" rx="5"/><text/></g>');
+  svg.innerHTML=parts.join('');
+  const line=svg.querySelector('.flight'),dot=svg.querySelector('.traveller'),focus=svg.querySelector('.focus-box');
+  const length=line?.getTotalLength();
+  function label(i){
+   const [x,y,w,h]=bounds[path[i]],tx=Math.max(4,Math.min(976,x+w/2-99)),ty=y<28?y+h+5:y-26;
+   const attrs=(node,values)=>{for(const [key,v] of Object.entries(values))node.setAttribute(key,v)};
+   attrs(focus.children[0],{x,y,width:w,height:h});
+   attrs(focus.children[1],{x:tx,y:ty});
+   attrs(focus.children[2],{x:tx+99,y:ty+15});
+   focus.children[2].textContent=titles[path[i]]
+  }
+  label(moving&&!reduced?previous:at);center(current);
+  if(!line||reduced){dot.remove();return}
+  let arrived=false;
+  function frame(t){
+   const f=Math.min(1,t);
+   const point=line.getPointAtLength(length*(back?1-f:f));
+   line.setAttribute('stroke-dashoffset',(back?-1:1)*(1-f));
+   dot.setAttribute('transform','translate('+point.x+' '+point.y+')');
+   if(!arrived&&f>=.96){arrived=true;label(at);dot.remove()}
+  }
+  frame(0);return frame
  }
 }

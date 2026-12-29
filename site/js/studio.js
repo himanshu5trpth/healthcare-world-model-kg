@@ -1,4 +1,5 @@
-import {sheets} from './explorer.js';
+import {reviewFlag} from './ask.js';
+import {sheets,paperGrid} from './explorer.js';
 import {story} from './story.js';
 import {AVADataStore} from './data-store.js';
 const docs='documents/Healthcare_World_Model_';
@@ -33,7 +34,7 @@ export function helpButton(id,label){
 }
 export function install(app,tools){
  document.getElementById('assessed-papers').addEventListener('click',event=>{
-   event.preventDefault();event.stopPropagation();app.navigateTo('evidence','papers',{subset:'assessed'});
+   event.preventDefault();event.stopPropagation();app.navigateTo('evidence','papers',{subset:'all'});
  });
  const download=btn('Download full KG',()=>graphDownload(app));
  download.className='btn btn-xs btn-accent';
@@ -51,6 +52,7 @@ export function install(app,tools){
  for(const [id,name] of Object.entries({stories:'▶ Run a story',papers:'Papers · 211','chart-builder':'Live charts · XYZ',downloads:'Downloads'})){
  const b=btn(name,()=>open(id));b.dataset.quick=id;nav.append(b)}
  nav.append(btn('Results',()=>open('results')));nav.append(btn('Figures & equations',()=>location.assign('./paper.html?v=16&figure=1')));
+ nav.children[1].after(reviewFlag(()=>selection));
  document.querySelector('.ava-header').append(nav);
  for(const b of document.querySelectorAll('.dock-tool-btn[data-launch-sub], [data-launch-case]')){
  const id=b.dataset.launchSub||'stories';const wrap=document.createElement('div');wrap.className='help-pair';b.replaceWith(wrap);wrap.append(b,helpButton(id,b.firstElementChild.textContent))}
@@ -116,26 +118,19 @@ async function papers(root,app,subset){
  function status(){
  $('.status').textContent=(facet?facet[0]+' = '+facet[1]+' · Click the bar again to clear · ':'')+filtered.length+' papers · '+selection.size+' of 5 selected · Compare 2–5 papers.';
  $('.compare').disabled=selection.size<2;
- for(const c of root.querySelectorAll('.paper-results input'))c.disabled=selection.size>=5&&!c.checked
+ for(const c of root.querySelectorAll('.paper-results input[type=checkbox]'))c.disabled=selection.size>=5&&!c.checked
  }
  function refresh(){
- const term=$('input').value.toLowerCase(),mode=$('select').selectedIndex;
+ const term=$('input').value.toLowerCase(),mode=modeControl.selectedIndex;
  $('.subsets').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
  filtered=records.filter(r=>(!facet||String(r[facet[0]]||'Unreported')===facet[1])&&(!$('.role').value||r.screening_role===$('.role').value)&&[true,r.in_analyzed_95,!r.in_analyzed_95,selection.has(r.paper_record_id)][mode]&&[r.paper_record_id,r.title,r.year,r.world_types,r.modalities,r.source_url].join(' ').toLowerCase().includes(term));
  summaries(filtered,(k,v)=>{facet=facet?.[0]===k&&facet[1]===v?null:[k,v];refresh()});
- const body=$('.paper-results');body.replaceChildren();
- for(const r of filtered){
- const row=document.createElement('div'),id=r.paper_record_id,c=document.createElement('input');
- row.className='row';row.style.cssText='padding:10px 0;border-bottom:1px solid var(--obs-border)';
- c.type='checkbox';c.checked=selection.has(id);c.setAttribute('aria-label','Select '+id);
- c.onchange=()=>{if(c.checked)selection.add(id);else selection.delete(id);if(mode===3)refresh();else status()};
- const title=btn(r.title,()=>inspect(r));title.style.cssText='flex:1;text-align:left;white-space:normal;height:auto;min-width:12em';
- row.append(c,id+' · '+(r.year||'—'),title);
- if(/^https?:/.test(r.source_url)){const a=document.createElement('a');a.href=r.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open Paper Source ↗';row.append(a)}
- body.append(row);
- }status()
+ grid.update(filtered);status()
  }
- let timer;$('input').oninput=()=>{clearTimeout(timer);timer=setTimeout(refresh,150)};$('.role').onchange=refresh;modeControl.onchange=()=>{facet=null;app.writeUrlHash({dest:'evidence',sub:'papers',subset:subsets[modeControl.selectedIndex]});refresh()};refresh()
+ const grid=await paperGrid($('.paper-results'),selection,inspect,popup,()=>{
+  if(modeControl.selectedIndex===3)refresh();else status()
+ });
+ let timer;$('input').oninput=()=>{clearTimeout(timer);timer=setTimeout(refresh,150)};$('.role').onchange=refresh;modeControl.onchange=()=>{facet=null;grid.reset();app.writeUrlHash({dest:'evidence',sub:'papers',subset:subsets[modeControl.selectedIndex]});refresh()};refresh()
 }
 async function resources(root,app){
  root.innerHTML='<div class="eyebrow">Resource library · Public snapshot</div><h2>Downloads</h2><p>Choose a collection, then a format. Large tables and graphs come in ZIP archives.</p><div class="tiles"></div>';

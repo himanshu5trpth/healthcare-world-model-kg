@@ -69,3 +69,5 @@ async function init(){
  link('Open the graph','./',footer)
 }
 init().catch(e=>{document.querySelector('h1').textContent='Could not load this item';add('p',e.message)})
+
+import('./ask.js').then(({reviewFlag})=>document.querySelector('nav').append(reviewFlag()));
