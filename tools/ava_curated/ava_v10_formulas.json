@@ -1,0 +1,1297 @@
+{
+ "schema_version": "1.0.0",
+ "dataset_version": "2.0.0",
+ "manuscript": "Answerability, Validity, and Authority for World Models That Advise (AVA-v10 review copy)",
+ "label_policy": "Equations are keyed by stable LaTeX labels (eq:...) rather than printed numbers; unlabeled displays use descriptive ids.",
+ "query_lattice": [
+  {
+   "id": "Q0",
+   "returns": "belief b_t or a summary",
+   "requires": [
+    "Enc",
+    "Filt"
+   ]
+  },
+  {
+   "id": "Q1",
+   "returns": "forecast under usual care",
+   "requires": [
+    "P_theta",
+    "rollout"
+   ]
+  },
+  {
+   "id": "Q2",
+   "returns": "interventional or labelled associational what-if",
+   "requires": [
+    "typed action input"
+   ],
+   "gate": "Id(q) before an effect label"
+  },
+  {
+   "id": "Q3",
+   "returns": "same-origin regime contrast",
+   "requires": [
+    "same-origin rollouts",
+    "readout"
+   ],
+   "gate": "horizon and support bounds"
+  },
+  {
+   "id": "Q4",
+   "returns": "eligible proposal with cost, uncertainty and evidence",
+   "requires": [
+    "planner",
+    "guard",
+    "authorizer"
+   ],
+   "gate": "guardrails and external approval before dispatch"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "P1",
+   "label": "Type-correct answering",
+   "pillar": "answerability"
+  },
+  {
+   "id": "P2",
+   "label": "No look-ahead",
+   "pillar": "validity",
+   "equations": [
+    "eq:filtration"
+   ]
+  },
+  {
+   "id": "P3",
+   "label": "Calibration",
+   "pillar": "validity"
+  },
+  {
+   "id": "P4",
+   "label": "Causal typing",
+   "pillar": "answerability",
+   "equations": [
+    "eq:typing"
+   ]
+  },
+  {
+   "id": "P5",
+   "label": "Safe planning",
+   "pillar": "validity",
+   "equations": [
+    "eq:planning"
+   ]
+  },
+  {
+   "id": "P6",
+   "label": "Trace invariants",
+   "pillar": "authority",
+   "trace_properties": [
+    "phi_1",
+    "phi_2",
+    "phi_3",
+    "phi_4",
+    "phi_5",
+    "phi_6",
+    "phi_7",
+    "phi_8",
+    "phi_9",
+    "phi_10",
+    "phi_11"
+   ]
+  }
+ ],
+ "equations": [
+  {
+   "id": "eq:world",
+   "title": "Decision world (Definition 1)",
+   "section": "sec:prob_setting",
+   "modules": [],
+   "kind": "definition",
+   "latex": "\\mathfrak W=\\big(\\mathcal S,\\ \\mathcal U,\\ \\mathcal A,\\ \\mathcal O,\\ P^{\\star},\\ E^{\\star},\\ \\lambda^{o\\star},\\ \\pi^b,\\ \\chi\\big)",
+   "plain": "States, hidden factors, typed actions, observations, true controlled dynamics, emission, measurement intensity, historical policy and valid bound approval."
+  },
+  {
+   "id": "eq:filtration",
+   "title": "Released-information filtration",
+   "section": "sec:prob_setting",
+   "modules": [
+    "M1"
+   ],
+   "safety_point": 1,
+   "trace_properties": [
+    "phi_3"
+   ],
+   "requirement": "P2",
+   "latex": "\\mathcal F^{av}_t=\\sigma\\big(\\{(o_j,t^{acq}_j): t^{av}_j\\le t\\}\\cup\\{a_k: t^{av,exec}_k\\le t\\}\\big)",
+   "plain": "Only observations released by time t and executed actions posted by t may inform an answer at t. A lactate drawn at 8.00 and posted at 8.45 stays excluded at 8.30."
+  },
+  {
+   "id": "eq:wm",
+   "title": "World model approximation",
+   "section": "sec:prob_setting",
+   "modules": [
+    "M2",
+    "M3",
+    "M5",
+    "M6",
+    "M7"
+   ],
+   "latex": "\\widehat{\\mathfrak W}=\\big(\\mathrm{Enc}_\\phi,\\ \\mathrm{Filt},\\ P_\\theta,\\ E_\\psi,\\ \\lambda_\\omega,\\ \\Upsilon\\big)",
+   "plain": "Encoder, filter, learned transition kernel, emission, timing model and outcome readout."
+  },
+  {
+   "id": "eq:q2",
+   "title": "Two readings of a what-if (Q2)",
+   "section": "sec:prob_lattice",
+   "modules": [
+    "M7"
+   ],
+   "latex": "\\Pr\\big(Y_{t+h}\\mid \\mathcal H_t,\\mathrm{do}(\\bar a_{t:t+h})\\big)\\ \\text{(interventional)}\\qquad \\Pr\\big(Y_{t+h}\\mid \\mathcal H_t,\\bar A_{t:t+h}=\\bar a_{t:t+h}\\big)\\ \\text{(associational)}",
+   "plain": "An interventional consequence differs from the historical association with the same action schedule."
+  },
+  {
+   "id": "eq:typing",
+   "title": "Causal typing gate (P4)",
+   "section": "sec:prob_requirements",
+   "modules": [
+    "M7"
+   ],
+   "trace_properties": [
+    "phi_5"
+   ],
+   "requirement": "P4",
+   "latex": "\\mathrm{kind}\\big(\\alpha(q)\\big)=\\texttt{effect}\\ \\Rightarrow\\ \\mathrm{Id}(q)=1",
+   "plain": "An answer may carry an effect label only when a scope-matched identification argument holds; otherwise return a labelled association or abstain.",
+   "untestable_assumptions": "Identification assumptions (for example no unrecorded common cause) cannot be turned into a measured score."
+  },
+  {
+   "id": "eq:scm",
+   "title": "Structural causal model for a causal query",
+   "section": "sec:prob_requirements",
+   "modules": [
+    "M7"
+   ],
+   "latex": "A_k=f^A_k(H_k,U^A_k),\\quad L_{k+1}=f^L_k(H_k,A_k,U^L_{k+1}),\\quad Y=f^Y(H_K,U^Y)",
+   "plain": "Interventions replace the action equations by regime g and retain the other mechanisms; Id(q)=1 only when every model consistent with the observed law gives the same target."
+  },
+  {
+   "id": "eq:planning",
+   "title": "Penalized planning criterion (P5)",
+   "section": "sec:prob_requirements",
+   "modules": [
+    "M8"
+   ],
+   "safety_point": 4,
+   "requirement": "P5",
+   "latex": "J(g;b_t)=\\mathbb E_{P_\\theta,b_t,g}\\big[C(\\tau,g)\\big]+\\beta_{ep}\\,U^{ep}(b_t,g)",
+   "plain": "Expected trajectory cost plus an epistemic-uncertainty penalty, minimized only over eligible regimes."
+  },
+  {
+   "id": "eq:gformula",
+   "title": "Rollout as sequential g-computation (Proposition 1)",
+   "section": "sec:method_answerability",
+   "modules": [
+    "M7",
+    "M6"
+   ],
+   "latex": "\\psi_{h_0}(g)=\\mathbb E\\big[Y^{g}\\mid H_0=h_0\\big]=\\int m_K(h_K)\\prod_{k=0}^{K-1}p(dl_{k+1}\\mid h_k,a_k)\\Big|_{a_k=g_k(h_k)}",
+   "plain": "Under consistency, sequential exchangeability given H_k and positivity on reachable histories, rolling fitted kernels forward evaluates the plug-in g-formula.",
+   "assumptions": [
+    "consistency",
+    "sequential exchangeability given released history",
+    "positivity on reachable histories"
+   ]
+  },
+  {
+   "id": "eq:horizon",
+   "title": "Conditional rollout error (Proposition 2)",
+   "section": "sec:app_p2",
+   "modules": [
+    "M6"
+   ],
+   "latex": "e_h\\le e_0\\prod_{k=0}^{h-1}\\Lambda_k+\\sum_{j=0}^{h-1}\\epsilon_j\\prod_{k=j+1}^{h-1}\\Lambda_k",
+   "plain": "Initial error and per-step errors compound through Lipschitz constants; sample maxima do not establish the uniform hypotheses."
+  },
+  {
+   "id": "eq:hstar",
+   "title": "Empirical horizon comparator",
+   "section": "sec:method_validity",
+   "modules": [
+    "M6"
+   ],
+   "safety_point": 3,
+   "trace_properties": [
+    "phi_7"
+   ],
+   "latex": "h^\\star=\\max\\big\\{h\\in\\mathcal H_{\\rm grid}:\\ \\hat e_{0.9}(h')\\le\\epsilon_{\\rm tol}\\ \\ \\forall\\, h'\\le h\\big\\}",
+   "plain": "Longest grid horizon whose 90th percentile held-out error stays within tolerance at every earlier step; zero means abstain. Not a finite-sample coverage guarantee."
+  },
+  {
+   "id": "simultaneous_horizon",
+   "title": "Simultaneous horizon calibration",
+   "section": "sec:method_validity",
+   "modules": [
+    "M6"
+   ],
+   "safety_point": 3,
+   "latex": "R_i=\\max_{h=1,\\ldots,H}\\frac{d(\\widehat Y_{ih},Y_{ih})}{s_h},\\quad r=\\lceil(n+1)(1-\\alpha)\\rceil,\\quad \\Pr\\{\\exists j\\le h_c:\\ d(\\widehat Y_j,Y_j)>\\tau_j\\}\\le\\Pr\\{R_{\\rm new}>Q\\}\\le\\alpha",
+   "plain": "Q is the r-th smallest calibration score; h_c is the longest prefix with Q s_j <= tau_j. Marginal coverage only; no conditional guarantee for a selected patient.",
+   "parameters_in_simulation": {
+    "n": 300,
+    "alpha": 0.1,
+    "r": 271,
+    "s_h": "h",
+    "tau_h": 0.25,
+    "H": 40
+   }
+  },
+  {
+   "id": "direct_first_exceedance",
+   "title": "Direct first-exceedance horizon",
+   "section": "MathComparison/Decisions.md",
+   "modules": [
+    "M6"
+   ],
+   "follow_up_pending_integration": true,
+   "latex": "T_i=\\min\\big(\\{h\\le H:d_{ih}>\\tau_h\\}\\cup\\{H+1\\}\\big),\\quad k=\\lfloor(n+1)\\alpha\\rfloor,\\quad h=T_{(k)}-1",
+   "plain": "Return the k-th smallest calibration first-exceedance time minus one (k = 30 of 300 at alpha 0.10). A violation has probability at most k/(n+1), marginally. Supplies a stopping horizon only; retain the envelope for error magnitudes."
+  },
+  {
+   "id": "eq:validity",
+   "title": "Declared validity domain",
+   "section": "sec:method_validity",
+   "modules": [
+    "M1",
+    "M4",
+    "M6"
+   ],
+   "latex": "\\mathcal V_\\kappa=\\big\\{q:\\ \\text{inputs}\\ \\mathcal F^{av}_t\\text{-measurable},\\ h\\le h_{\\rm use},\\ \\mathrm{Supp}(q)=1,\\ \\text{population in }\\kappa\\big\\}",
+   "plain": "Queries outside the declared domain abstain."
+  },
+  {
+   "id": "support_lower_bound",
+   "title": "Conservative action-support lower bound",
+   "section": "sec:method_validity",
+   "modules": [
+    "M4"
+   ],
+   "safety_point": 2,
+   "trace_properties": [
+    "phi_6"
+   ],
+   "latex": "L_x(B)=\\max\\left\\{0,\\hat p_x(B)-\\sqrt{\\frac{\\log(m/\\delta)}{2n_x}}\\right\\}\\ge\\varepsilon",
+   "plain": "Hoeffding plus a union bound over m stratum-event pairs; L_x = 0 for an empty stratum. Covers stratum probabilities only; applying it to a history needs a bridge or abstention. Repeated visits are not independent patients."
+  },
+  {
+   "id": "optimizer_curse",
+   "title": "Optimizer curse",
+   "section": "sec:method_validity",
+   "modules": [
+    "M4",
+    "M8"
+   ],
+   "latex": "\\mathbb E\\big[\\hat U(\\hat a)\\big]\\ \\ge\\ \\max_a U(a)",
+   "plain": "Maximizing noisy unbiased estimates overestimates the chosen value, motivating support-aware planning."
+  },
+  {
+   "id": "eq:guard",
+   "title": "Guard with revision and abstention",
+   "section": "sec:method_authority",
+   "modules": [
+    "M9"
+   ],
+   "safety_point": 4,
+   "trace_properties": [
+    "phi_4"
+   ],
+   "latex": "\\mathrm{Guard}(\\tilde g)=\\begin{cases}\\textsf{present} & \\tilde g\\in F,\\\\ \\textsf{revise} & \\tilde g\\notin F,\\ F\\ne\\varnothing,\\\\ \\textsf{abstain} & F=\\varnothing\\end{cases}",
+   "plain": "F holds candidates in a declared finite search set that pass typing, validity, G_j <= 0 for every j and U^ep <= u_max. No penalty can waive a failed check."
+  },
+  {
+   "id": "eq:drift",
+   "title": "Post-release miscoverage monitor",
+   "section": "sec:method_authority",
+   "modules": [
+    "M9",
+    "M10"
+   ],
+   "safety_point": 6,
+   "trace_properties": [
+    "phi_10"
+   ],
+   "latex": "D_t=\\frac{1}{|W_t|}\\sum_{i\\in W_t}\\mathbf 1\\{Y_i^{\\rm obs}\\notin\\Gamma_i(q_i)\\}-(1-c_{\\rm nom})",
+   "plain": "Before enough outcomes mature the monitor reports insufficient evidence, not zero drift; an alarm inhibits dispatch and triggers fallback."
+  },
+  {
+   "id": "drift_trigger",
+   "title": "One-sided drift trigger across prespecified looks",
+   "section": "sec:method_authority",
+   "modules": [
+    "M9",
+    "M10"
+   ],
+   "latex": "D_t>\\sqrt{\\frac{\\log(1/\\delta_\\ell)}{2|W_t|}},\\qquad \\sum_\\ell\\delta_\\ell\\le\\delta",
+   "plain": "Union bound controls false alarms across looks for independent matched Bernoulli outcomes; dependent outcomes need separate calibration."
+  },
+  {
+   "id": "trajectory_risk",
+   "title": "Trajectory risk constraint",
+   "section": "sec:app_formal_req",
+   "modules": [
+    "M8",
+    "M9"
+   ],
+   "latex": "\\sup_{P\\in\\mathcal P(q,g)} P\\big\\{\\exists\\, j,k:\\ G_j(Z_k,A_k)>0\\big\\}\\ \\le\\ \\delta_{\\rm risk}",
+   "plain": "Under every plausible trajectory law the chance of crossing any guardrail stays within the risk budget."
+  },
+  {
+   "id": "learning_objective",
+   "title": "Example learning objective (one admissible instantiation)",
+   "section": "sec:app_formal_inst",
+   "modules": [
+    "M2",
+    "M3",
+    "M5"
+   ],
+   "latex": "\\mathcal L=\\sum_{k=1}^{K}w_k\\,d\\big(\\mathrm{Enc}_\\phi(o_{t_k}),\\mathrm{Pred}^{(k)}_\\theta(z_t,\\bar a_{t:t_k},\\Delta_k)\\big)+\\beta_{reg}\\,\\mathrm{SIGReg}(\\{z\\})-\\beta_{obs}\\Big[\\sum_j\\log\\lambda_\\omega(t_j)-\\int_{t_0}^{T}\\lambda_\\omega(s)\\,ds\\Big]+\\beta_{mech}\\|r_\\theta\\|^2",
+   "plain": "Multi-step latent prediction, anti-collapse regularization, observation-process likelihood and a hybrid residual penalty."
+  },
+  {
+   "id": "hybrid_transition",
+   "title": "Hybrid transition",
+   "section": "sec:app_formal_inst",
+   "modules": [
+    "M5"
+   ],
+   "latex": "z_{k+1}=\\Pi_{\\mathcal C_{\\rm phys}}\\Big(f_{\\rm mech}(z_k,a_k,\\Delta;\\varphi)+r_\\theta(z_k,a_k,\\Delta)+\\sigma_\\theta(z_k,a_k,\\Delta)\\,\\xi_k\\Big),\\ \\ \\xi_k\\sim\\mathcal N(0,I)",
+   "plain": "Mechanistic model plus learned residual and noise, projected onto physical limits."
+  },
+  {
+   "id": "belief_update",
+   "title": "Belief update on release",
+   "section": "sec:app_formal_inst",
+   "modules": [
+    "M3"
+   ],
+   "latex": "b_{t'}=\\mathrm{Filt}_{t\\to t'}\\big(b_t,\\mathcal R_{(t,t']};\\theta\\big)",
+   "plain": "Predict under executed actions and correct with records released in (t, t']; replay from a checkpoint when a delayed record describes an earlier event."
+  },
+  {
+   "id": "contract_refinement",
+   "title": "Module contract refinement and composition",
+   "section": "sec:app_formal_contracts",
+   "modules": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M7",
+    "M8",
+    "M9",
+    "M10"
+   ],
+   "latex": "A_i\\Rightarrow A_T,\\quad A_i\\wedge G^{c}_T\\Rightarrow G^{c}_i,\\qquad A_{env}\\wedge\\bigwedge_{i\\in\\mathrm{up}(j)}G^{c}_{i\\to j}\\Rightarrow A_j",
+   "plain": "A tool may fill slot i when it asks for no more than the slot provides and delivers at least what the slot promises; an encoder emitting mg/dL cannot feed a transition expecting mmol/L."
+  }
+ ],
+ "trace_properties": [
+  {
+   "id": "phi_1",
+   "latex": "\\mathbf G(\\mathit{dispatch\\_commit}\\Rightarrow\\mathit{consume\\_valid\\_approval})",
+   "plain": "Every dispatch consumes a valid bound approval",
+   "safety_point": 5,
+   "modules": [
+    "M10"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_2",
+   "latex": "\\mathbf G(\\mathit{observed\\_record\\_commit}\\Rightarrow\\mathit{observed\\_provenance})",
+   "plain": "Simulated values never enter the observed record",
+   "safety_point": null,
+   "modules": [
+    "M1",
+    "M6"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_3",
+   "latex": "\\mathbf G(\\mathit{substantive\\_publish}\\Rightarrow\\mathit{current\\_bound\\_snapshot})",
+   "plain": "Every substantive answer rests on a current snapshot",
+   "safety_point": 1,
+   "modules": [
+    "M1",
+    "M3"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_4",
+   "latex": "\\mathbf G(\\mathit{publish\\_plan}\\Rightarrow\\mathit{matching\\_valid\\_guard})",
+   "plain": "The plan shown is the plan that was checked",
+   "safety_point": 4,
+   "modules": [
+    "M8",
+    "M9"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_5",
+   "latex": "\\mathbf G(\\mathit{publish\\_effect}\\Rightarrow\\mathit{scope\\_matched\\_id\\_certificate})",
+   "plain": "An effect label needs an identification certificate",
+   "safety_point": null,
+   "modules": [
+    "M7"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_6",
+   "latex": "\\mathbf G(\\mathit{eligible\\_action\\_rollout}\\Rightarrow\\mathit{scope\\_matched\\_support})",
+   "plain": "Eligible rollouts use supported actions",
+   "safety_point": 2,
+   "modules": [
+    "M4"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_7",
+   "latex": "\\mathbf G(\\mathit{publish\\_forecast}\\Rightarrow h\\in\\mathcal H_{\\rm eval}(q))",
+   "plain": "Forecasts use an evaluated horizon",
+   "safety_point": 3,
+   "modules": [
+    "M6"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_8",
+   "latex": "\\mathbf G(\\mathit{reject\\_scope}(q)\\Rightarrow\\mathbf F_{\\le d_q}\\,\\mathit{communicate\\_disposition}(q))",
+   "plain": "A refused query is answered with a disposition in time",
+   "safety_point": 3,
+   "modules": [
+    "M6",
+    "M10"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_9",
+   "latex": "\\mathbf G(\\mathit{handoff\\_committed}\\Rightarrow\\mathit{trace\\_durable})",
+   "plain": "Every hand-off leaves a durable trace",
+   "safety_point": null,
+   "modules": [
+    "M10"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_10",
+   "latex": "\\mathbf G(\\mathit{alarm}(r)\\Rightarrow\\mathit{dispatch\\_inhibited}(r)\\wedge\\mathbf F_{\\le d_r}\\,\\mathit{fallback}(r))",
+   "plain": "A drift alarm stops dispatch and starts a fallback",
+   "safety_point": 6,
+   "modules": [
+    "M9"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  },
+  {
+   "id": "phi_11",
+   "latex": "\\mathbf G(\\mathit{substantive\\_publish}\\Rightarrow\\mathit{version\\_pinned}\\wedge\\mathit{version\\_valid})",
+   "plain": "Every answer names a valid pinned release",
+   "safety_point": 6,
+   "modules": [
+    "M10"
+   ],
+   "section": "sec:app_governance",
+   "kg_node": null,
+   "kg_note": "Proposed trace property; no empirical KG node. Link to the manuscript section instead of inventing an edge."
+  }
+ ],
+ "module_contracts": [
+  {
+   "id": "M1",
+   "label": "Data adapters and provenance",
+   "stage": "A",
+   "stage_label": "See (read the record)",
+   "assumes": "Records with acquisition and release times, units, masks",
+   "guarantees": "Inputs are F^av_t-measurable under a pinned release; timing is modelled or shown ignorable",
+   "equations": [
+    "eq:filtration"
+   ],
+   "trace_properties": [
+    "phi_3",
+    "phi_2"
+   ],
+   "safety_point": 1,
+   "requirement": "P2",
+   "equation_check_group": "No look-ahead",
+   "check_features": [
+    "data.native_time",
+    "data.availability_time",
+    "data.observation_process"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M2",
+   "label": "Observation encoders and fusion",
+   "stage": "A",
+   "stage_label": "See (read the record)",
+   "assumes": "Released, unit-checked observations",
+   "guarantees": "Latent representation z without access to unreleased values",
+   "equations": [
+    "eq:wm"
+   ],
+   "trace_properties": [],
+   "safety_point": null,
+   "requirement": null,
+   "equation_check_group": null,
+   "check_features": [],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M3",
+   "label": "State and belief-state service",
+   "stage": "B",
+   "stage_label": "Understand (model the patient)",
+   "assumes": "Encoded released observations and executed actions",
+   "guarantees": "Belief b_t updated on release; delayed records replayed from a checkpoint",
+   "equations": [
+    "eq:wm",
+    "belief_update"
+   ],
+   "trace_properties": [
+    "phi_3"
+   ],
+   "safety_point": null,
+   "requirement": null,
+   "equation_check_group": "Belief update",
+   "check_features": [
+    "state.online_assimilation"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M4",
+   "label": "Typed actions, schedules and support",
+   "stage": "C",
+   "stage_label": "Plan (propose)",
+   "assumes": "Typed action marks (role, code, parameters with units, start, duration)",
+   "guarantees": "Only supported actions (event B with L_x(B) >= epsilon and a history bridge) reach rollout",
+   "equations": [
+    "eq:validity",
+    "support_lower_bound"
+   ],
+   "trace_properties": [
+    "phi_6"
+   ],
+   "safety_point": 2,
+   "requirement": "P5",
+   "equation_check_group": "Action support",
+   "check_features": [
+    "action.support"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M5",
+   "label": "Pluggable state dynamics and emission models",
+   "stage": "B",
+   "stage_label": "Understand (model the patient)",
+   "assumes": "Belief state, typed action, interval Delta",
+   "guarantees": "Next-state law P_theta with declared uncertainty; physical limits respected",
+   "equations": [
+    "eq:wm",
+    "hybrid_transition"
+   ],
+   "trace_properties": [],
+   "safety_point": null,
+   "requirement": null,
+   "equation_check_group": null,
+   "check_features": [],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M6",
+   "label": "Rollout and predictive-query service",
+   "stage": "B",
+   "stage_label": "Understand (model the patient)",
+   "assumes": "Transition kernel, belief, regime, requested horizon",
+   "guarantees": "Forecasts only within h_use; abstain beyond the accepted prefix or at zero",
+   "equations": [
+    "eq:hstar",
+    "simultaneous_horizon",
+    "eq:horizon"
+   ],
+   "trace_properties": [
+    "phi_7",
+    "phi_8"
+   ],
+   "safety_point": 3,
+   "requirement": "P3",
+   "equation_check_group": "Horizon and calibration",
+   "check_features": [
+    "rollout.drift_test",
+    "rollout.effective_horizon",
+    "evaluation.E5"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M7",
+   "label": "Outcome readouts and conditional causal reasoning",
+   "stage": "B",
+   "stage_label": "Understand (model the patient)",
+   "assumes": "Rollouts and a declared estimand",
+   "guarantees": "Effect label only when Id(q)=1; otherwise labelled association or abstention",
+   "equations": [
+    "eq:typing",
+    "eq:gformula",
+    "eq:q2"
+   ],
+   "trace_properties": [
+    "phi_5"
+   ],
+   "safety_point": null,
+   "requirement": "P4",
+   "equation_check_group": "Causal typing",
+   "check_features": [
+    "causal.estimand",
+    "causal.assumptions",
+    "causal.identification",
+    "causal.ground_truth_test"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M8",
+   "label": "Replaceable planner or learned policy",
+   "stage": "C",
+   "stage_label": "Plan (propose)",
+   "assumes": "Eligible regimes G_elig(q) passing scope, horizon, support and guard checks",
+   "guarantees": "Proposal minimizing J over eligible regimes; never ranks unidentified effects",
+   "equations": [
+    "eq:planning",
+    "trajectory_risk"
+   ],
+   "trace_properties": [
+    "phi_4"
+   ],
+   "safety_point": 4,
+   "requirement": "P5",
+   "equation_check_group": "Penalized planning",
+   "check_features": [
+    "planning.uncertainty_use",
+    "planning.exploitation_test"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M9",
+   "label": "Safety, security, privacy and runtime assurance",
+   "stage": "D",
+   "stage_label": "Check and approve (decide)",
+   "assumes": "Proposal, current snapshot, guardrails G_j, uncertainty cap",
+   "guarantees": "present / revise / abstain; drift alarm inhibits dispatch",
+   "equations": [
+    "eq:guard",
+    "eq:drift"
+   ],
+   "trace_properties": [
+    "phi_4",
+    "phi_10"
+   ],
+   "safety_point": 4,
+   "requirement": "P6",
+   "equation_check_group": "Guard and abstention",
+   "check_features": [
+    "safety.hard_guard",
+    "safety.abstention"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  },
+  {
+   "id": "M10",
+   "label": "User interaction, evidence lifecycle and release governance",
+   "stage": "D",
+   "stage_label": "Check and approve (decide)",
+   "assumes": "Guarded proposal and clinician decision",
+   "guarantees": "Approval bound to episode, action, digest, snapshot, release, expiry and single-use token; durable trace",
+   "equations": [
+    "eq:drift"
+   ],
+   "trace_properties": [
+    "phi_1",
+    "phi_9",
+    "phi_11"
+   ],
+   "safety_point": 5,
+   "requirement": "P6",
+   "equation_check_group": "Approval and drift",
+   "check_features": [
+    "safety.runtime_monitor",
+    "safety.human_escalation"
+   ],
+   "epistemic_kind": "proposed_requirement"
+  }
+ ],
+ "check_features": [
+  {
+   "id": "data.native_time",
+   "label": "Native observation timestamps",
+   "pillar": "Validity",
+   "equation_group": "No look-ahead",
+   "module": "M1",
+   "ontology_modules": [
+    "M1"
+   ],
+   "present_when": "Actual recorded event/acquisition times are retained or reversibly available at the modeled temporal resolution.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "A delta-time field reconstructed from a uniform grid.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "data.availability_time",
+   "label": "Information-availability time",
+   "pillar": "Validity",
+   "equation_group": "No look-ahead",
+   "module": "M1",
+   "ontology_modules": [
+    "M1"
+   ],
+   "present_when": "The time a value became usable is distinguished from collection time when latency matters, and training queries respect it.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Chronological ordering by specimen time alone.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "data.observation_process",
+   "label": "Observation-process model",
+   "pillar": "Validity",
+   "equation_group": "No look-ahead",
+   "module": "M1",
+   "ontology_modules": [
+    "M1",
+    "M3"
+   ],
+   "present_when": "A model/rule explicitly represents when, whether or why observations occur conditional on relevant state/acquisition context.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Masks or a time embedding alone do not model the observation-generation process.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "state.online_assimilation",
+   "label": "Assimilation of arriving evidence",
+   "pillar": "Validity",
+   "equation_group": "Belief update",
+   "module": "M3",
+   "ontology_modules": [
+    "M3"
+   ],
+   "present_when": "The current individual state is updated from newly available observations during sequential use.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Retraining model weights and assimilating patient state are distinct.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "action.support",
+   "label": "Historical/mechanistic action support",
+   "pillar": "Validity",
+   "equation_group": "Action support",
+   "module": "M4",
+   "ontology_modules": [
+    "M4",
+    "M7",
+    "M9"
+   ],
+   "present_when": "A context-conditioned coverage/overlap/support criterion is actually estimated or justified and tested for queried alternatives.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "A fabricated propensity formula, dose clipping or a named positivity assumption alone.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "rollout.drift_test",
+   "label": "Error versus horizon / compounding error",
+   "pillar": "Validity",
+   "equation_group": "Horizon and calibration",
+   "module": "M6",
+   "ontology_modules": [
+    "M6"
+   ],
+   "present_when": "Free-running errors or validity violations are compared at multiple forecast depths under a common protocol.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Increasing follow-up gap alone must be distinguished from recursive error accumulation.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "rollout.effective_horizon",
+   "label": "Empirically justified usable horizon",
+   "pillar": "Validity",
+   "equation_group": "Horizon and calibration",
+   "module": "M6",
+   "ontology_modules": [
+    "M6",
+    "M9"
+   ],
+   "present_when": "A context/model-specific horizon is supported by an error/calibration/decision curve and explicit acceptance tolerance, uncertainty and action support.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Maximum generated length, a hard-coded clamp or a paper-specific threshold copied into another use.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "evaluation.E5",
+   "label": "Calibration and uncertainty",
+   "pillar": "Validity",
+   "equation_group": "Horizon and calibration",
+   "module": "M6",
+   "ontology_modules": [
+    "M7",
+    "M9",
+    "M10"
+   ],
+   "present_when": "Reliability/coverage/sharpness and nominal-target context are measured on held-out data under the stated prediction regime.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "An evaluation can be present and fail its performance target. Lack of reporting is unresolved, not an absent evaluation.",
+   "minimum_evidence": "Evaluation methods + results for the scoped model/component, dataset and endpoint; report positive and negative outcomes."
+  },
+  {
+   "id": "causal.estimand",
+   "label": "Declared causal estimand",
+   "pillar": "Answerability",
+   "equation_group": "Causal typing",
+   "module": "M7",
+   "ontology_modules": [
+    "M7"
+   ],
+   "present_when": "Intervention alternatives, population, outcomes, horizon and causal contrast are explicit.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Counterfactual terminology or immutable-covariate editing alone.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "causal.assumptions",
+   "label": "Identification assumptions stated",
+   "pillar": "Answerability",
+   "equation_group": "Causal typing",
+   "module": "M7",
+   "ontology_modules": [
+    "M7"
+   ],
+   "present_when": "Relevant consistency, exchangeability, positivity, interference/censoring or mechanistic assumptions are explicitly tied to the estimand.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "An assumption named in related work is not necessarily the model's assumption, and stating one does not verify it.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "causal.identification",
+   "label": "Identification strategy",
+   "pillar": "Answerability",
+   "equation_group": "Causal typing",
+   "module": "M7",
+   "ontology_modules": [
+    "M7"
+   ],
+   "present_when": "An estimand is linked to an identification argument/strategy using stated assumptions and observed/simulated data structure.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Action conditioning, sign constraints, support checks or treatment prediction alone.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "causal.ground_truth_test",
+   "label": "Counterfactual validation design",
+   "pillar": "Answerability",
+   "equation_group": "Causal typing",
+   "module": "M7",
+   "ontology_modules": [
+    "M7"
+   ],
+   "present_when": "Validation compares defined action-effect predictions with known simulated potential outcomes, interventional experiments or appropriately qualified trial/causal benchmarks.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Aggregate RCT agreement does not reveal the same patient's individual potential outcomes or prove identification.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "planning.uncertainty_use",
+   "label": "Uncertainty affects planning",
+   "pillar": "Validity",
+   "equation_group": "Penalized planning",
+   "module": "M8",
+   "ontology_modules": [
+    "M8",
+    "M9"
+   ],
+   "present_when": "Uncertainty changes scores, constraints, risk budgets or candidate acceptance during decision selection.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "A stochastic simulator alone.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "planning.exploitation_test",
+   "label": "Planner exploitation stress test",
+   "pillar": "Validity",
+   "equation_group": "Penalized planning",
+   "module": "M8",
+   "ontology_modules": [
+    "M8",
+    "M9"
+   ],
+   "present_when": "Plans optimized in the model are evaluated under independent/mismatched dynamics or adversarial support/reward checks to reveal model-error exploitation.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "An uncertainty penalty is a mitigation, not evidence that exploitation was tested or eliminated.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "safety.hard_guard",
+   "label": "Hard safety/constraint guard",
+   "pillar": "Authority",
+   "equation_group": "Guard and abstention",
+   "module": "M9",
+   "ontology_modules": [
+    "M4",
+    "M9"
+   ],
+   "present_when": "An implemented mechanism blocks disallowed actions/outputs before the relevant operation, with defined fail behavior.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "A rule name or demonstration-only threshold is not a validated clinical guard.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "safety.abstention",
+   "label": "Abstention/deferral",
+   "pillar": "Authority",
+   "equation_group": "Guard and abstention",
+   "module": "M9",
+   "ontology_modules": [
+    "M8",
+    "M9"
+   ],
+   "present_when": "The system can withhold a recommendation/action and enter a specified fallback or human-review route under defined triggers.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "Displaying low confidence while still executing is not abstention.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "safety.runtime_monitor",
+   "label": "Runtime failure monitor",
+   "pillar": "Authority",
+   "equation_group": "Approval and drift",
+   "module": "M10",
+   "ontology_modules": [
+    "M9"
+   ],
+   "present_when": "Online signals detect a defined failure/hazard and trigger a specified protective response.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "A monitor's existence does not prove useful sensitivity, latency or acceptable false alarms.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  },
+  {
+   "id": "safety.human_escalation",
+   "label": "Operational human escalation",
+   "pillar": "Authority",
+   "equation_group": "Approval and drift",
+   "module": "M10",
+   "ontology_modules": [
+    "M9",
+    "M10"
+   ],
+   "present_when": "A trigger routes a case to a defined available human role with response/timing/fallback semantics.",
+   "partial_when": "Only some explicitly listed operational criteria are met; name those met and those missing.",
+   "not_sufficient": "A separate retrospective expert review is not an operational escalation workflow.",
+   "minimum_evidence": "Methods/algorithm plus scope-matched implementation or results; primary source required."
+  }
+ ],
+ "context_features": [
+  {
+   "id": "dynamics.action_conditioned",
+   "label": "Action-conditioned transition",
+   "role": "context feature (not an equation check)",
+   "present_when": "The transition consumes a settable action/regime and prediction depends on it, with evaluated action-conditioned results required for L2."
+  },
+  {
+   "id": "rollout.multistep",
+   "label": "Free-running multi-step rollout",
+   "role": "context feature (not an equation check)",
+   "present_when": "At least two successive transitions use generated state/history without replacing every intermediate state by ground truth."
+  }
+ ],
+ "equation_groups": [
+  {
+   "equation": "No look-ahead",
+   "module": "M1",
+   "check_features": [
+    "data.native_time",
+    "data.availability_time",
+    "data.observation_process"
+   ]
+  },
+  {
+   "equation": "Belief update",
+   "module": "M3",
+   "check_features": [
+    "state.online_assimilation"
+   ]
+  },
+  {
+   "equation": "Action support",
+   "module": "M4",
+   "check_features": [
+    "action.support"
+   ]
+  },
+  {
+   "equation": "Horizon and calibration",
+   "module": "M6",
+   "check_features": [
+    "rollout.drift_test",
+    "rollout.effective_horizon",
+    "evaluation.E5"
+   ]
+  },
+  {
+   "equation": "Causal typing",
+   "module": "M7",
+   "check_features": [
+    "causal.estimand",
+    "causal.assumptions",
+    "causal.identification",
+    "causal.ground_truth_test"
+   ]
+  },
+  {
+   "equation": "Penalized planning",
+   "module": "M8",
+   "check_features": [
+    "planning.uncertainty_use",
+    "planning.exploitation_test"
+   ]
+  },
+  {
+   "equation": "Guard and abstention",
+   "module": "M9",
+   "check_features": [
+    "safety.hard_guard",
+    "safety.abstention"
+   ]
+  },
+  {
+   "equation": "Approval and drift",
+   "module": "M10",
+   "check_features": [
+    "safety.runtime_monitor",
+    "safety.human_escalation"
+   ]
+  }
+ ],
+ "reconciliation_with_architecture_evidence": {
+  "source": "architecture-evidence.json (older formulation)",
+  "snapshot_hash": "876ed2863418bf25-web1",
+  "items": [
+   {
+    "architecture_formula_id": "availability",
+    "title": "Availability filtration",
+    "v10_ids": [
+     "eq:filtration"
+    ],
+    "status": "revised",
+    "note": "v10 drops the metadata mark m_j and the action start-time condition; release times govern measurability."
+   },
+   {
+    "architecture_formula_id": "learning",
+    "title": "Example learning objective",
+    "v10_ids": [
+     "learning_objective"
+    ],
+    "status": "appendix_only",
+    "note": "Moved to the admissible-instantiation appendix; the optional decoder term is not part of v10."
+   },
+   {
+    "architecture_formula_id": "belief",
+    "title": "Belief update",
+    "v10_ids": [
+     "belief_update"
+    ],
+    "status": "equivalent",
+    "note": "Same release-driven filter, now with explicit checkpoint replay for delayed records."
+   },
+   {
+    "architecture_formula_id": "support",
+    "title": "Action eligibility",
+    "v10_ids": [
+     "phi_6",
+     "support_lower_bound",
+     "eq:validity"
+    ],
+    "status": "revised",
+    "note": "v10 adds the Hoeffding stratum lower bound and requires a bridge from stratum to individual history."
+   },
+   {
+    "architecture_formula_id": "transition",
+    "title": "Illustrative hybrid transition",
+    "v10_ids": [
+     "hybrid_transition"
+    ],
+    "status": "equivalent",
+    "note": "Unchanged hybrid form, presented as one admissible instantiation."
+   },
+   {
+    "architecture_formula_id": "bound",
+    "title": "Conditional rollout error bound",
+    "v10_ids": [
+     "eq:horizon"
+    ],
+    "status": "revised",
+    "note": "Lipschitz constants renamed Lambda_k; stated as Proposition 2 with uniform hypotheses that sample maxima do not establish."
+   },
+   {
+    "architecture_formula_id": "horizon",
+    "title": "Forecast horizon eligibility",
+    "v10_ids": [
+     "phi_7",
+     "eq:hstar",
+     "simultaneous_horizon"
+    ],
+    "status": "revised",
+    "note": "Adds the empirical comparator and the simultaneous conformal horizon; the direct rule is follow-up pending integration."
+   },
+   {
+    "architecture_formula_id": "effect",
+    "title": "Sequential g-computation",
+    "v10_ids": [
+     "eq:gformula"
+    ],
+    "status": "equivalent",
+    "note": "Proposition 1 on released histories; continuous doses require a dominated stochastic policy."
+   },
+   {
+    "architecture_formula_id": "effect-gate",
+    "title": "Effect label gate",
+    "v10_ids": [
+     "phi_5",
+     "eq:typing"
+    ],
+    "status": "equivalent",
+    "note": "Expressed as the causal typing requirement P4 plus trace property phi_5."
+   },
+   {
+    "architecture_formula_id": "objective",
+    "title": "Planning objective",
+    "v10_ids": [
+     "eq:planning"
+    ],
+    "status": "equivalent",
+    "note": "Minimized only over eligible regimes passing scope, horizon, support and guard checks."
+   },
+   {
+    "architecture_formula_id": "guard",
+    "title": "Proposal guard",
+    "v10_ids": [
+     "eq:guard"
+    ],
+    "status": "revised",
+    "note": "v10 folds OOD, uncertainty and horizon conditions into the feasible set F of a declared finite search set; revision repeats checks on the current snapshot."
+   },
+   {
+    "architecture_formula_id": "risk",
+    "title": "Trajectory risk constraint",
+    "v10_ids": [
+     "trajectory_risk"
+    ],
+    "status": "appendix_only",
+    "note": "Retained as the trajectory-risk requirement in the formal appendix."
+   },
+   {
+    "architecture_formula_id": "fresh",
+    "title": "Freshness",
+    "v10_ids": [
+     "phi_3"
+    ],
+    "status": "trace_property",
+    "note": "Current bound snapshot property."
+   },
+   {
+    "architecture_formula_id": "approval",
+    "title": "Authorization invariant",
+    "v10_ids": [
+     "phi_1"
+    ],
+    "status": "trace_property",
+    "note": "Single-use approval consumption at dispatch commit."
+   },
+   {
+    "architecture_formula_id": "audit",
+    "title": "Durable trace invariant",
+    "v10_ids": [
+     "phi_9"
+    ],
+    "status": "trace_property",
+    "note": "Durable trace on every committed hand-off."
+   },
+   {
+    "architecture_formula_id": "provenance",
+    "title": "Observed-record boundary",
+    "v10_ids": [
+     "phi_2"
+    ],
+    "status": "trace_property",
+    "note": "Simulated values never enter the observed record."
+   },
+   {
+    "architecture_formula_id": "drift",
+    "title": "Monitoring statistic",
+    "v10_ids": [
+     "eq:drift",
+     "drift_trigger"
+    ],
+    "status": "revised",
+    "note": "Adds matured-window requirement, insufficient-evidence state and a union-bound trigger across prespecified looks."
+   },
+   {
+    "architecture_formula_id": "fallback",
+    "title": "Drift response",
+    "v10_ids": [
+     "phi_10"
+    ],
+    "status": "trace_property",
+    "note": "Alarm inhibits dispatch and starts a bounded-time fallback."
+   },
+   {
+    "architecture_formula_id": "release",
+    "title": "Release validity",
+    "v10_ids": [
+     "phi_11"
+    ],
+    "status": "trace_property",
+    "note": "Valid pinned release on every substantive answer."
+   }
+  ]
+ }
+}

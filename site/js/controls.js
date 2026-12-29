@@ -1,3 +1,4 @@
+import {paperSource} from './paper-links.js';
 /**
  * UI Controls, Filters, Search, Legend, Saved Presets, Modals, and Table Fallback.
  * Uses strictly textContent / createElement (no unsafe HTML injection).
@@ -747,7 +748,8 @@ export class ControlsManager {
   /* ---------- Embedded PDF Modal ---------- */
 
   openPdfModal(paperId, pageNum, manifest) {
-    const pdfInfo = manifest?.pdfs?.[paperId];
+    const direct=paperSource(paperId,pageNum);
+    if(direct){window.open(direct,'_blank','noopener,noreferrer');return}
     const modal = document.getElementById('modal-pdf');
     const title = document.getElementById('modal-pdf-title');
     const sub = document.getElementById('modal-pdf-subtitle');

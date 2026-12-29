@@ -858,6 +858,12 @@ export class SphereRenderer {
     const host = this.canvas.parentElement;
     const w = host.clientWidth || 800;
     const h = host.clientHeight || 600;
+    // Keep the overview centered even when a selection moves the interactive camera.
+    this.previewCamera = null;
+    if (host.closest('#graph-canvas-home') && document.querySelector('#arch-pane.layout-diagram:not(.hidden)')) {
+      this.previewCamera = new THREE.PerspectiveCamera(48, w / h, 1, 2400);
+      this.previewCamera.position.set(0, 0, 478 * Math.max(1, h / w));
+    }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
@@ -869,8 +875,31 @@ export class SphereRenderer {
     this.needsRender = true;
   }
 
+  setPaused(paused) {
+    const next = Boolean(paused);
+    if (this.paused === next) return;
+    this.paused = next;
+    if (next) {
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    } else {
+      this.needsRender = true;
+      this.resize();
+      if (!this.rafId) {
+        this.startLoop();
+      }
+    }
+  }
+
   startLoop() {
+    if (this.paused) return;
     const tick = (now) => {
+      if (this.paused) {
+        this.rafId = null;
+        return;
+      }
       this.rafId = requestAnimationFrame(tick);
       if (!this.renderer) return;
 
@@ -891,7 +920,11 @@ export class SphereRenderer {
       }
 
       if (active) {
-        this.renderer.render(this.scene, this.camera);
+        const ratio = this.points?.material.uniforms.uPixelRatio;
+        const original = ratio?.value;
+        if (this.previewCamera && ratio) ratio.value *= 0.28;
+        this.renderer.render(this.scene, this.previewCamera || this.camera);
+        if (ratio) ratio.value = original;
         this.needsRender = false;
         this.updateFloatingLabels();
       }

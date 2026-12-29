@@ -1,5 +1,17 @@
+import {paperSource} from './paper-links.js';
+import {install,renderStudio,helpButton} from './studio.js';
 /**
- * Main application coordinator for Healthcare World Model KG — Interactive 3D Sphere Explorer.
+ * Main Application Coordinator for the AVA Interactive Research Companion Website
+ * ("Answerability, Validity, and Authority for World Models That Advise").
+ *
+ * Orchestrates:
+ * - Graph-First Entry on the 40,324-node / 100,905-edge / 211-paper 3D Knowledge Graph
+ *   (unselected by default, while honoring all legacy & new deep links first)
+ * - 7 Primary Destinations: Graph, Architecture, Evidence, Discover, Experiments, Evaluate, Resources
+ * - 5 Branching 8-State Failure-and-Repair Cases + Exploded Pillar Layer View
+ * - All 10 Research Tools + Custom 2D/3D Chart Builder & Local AI Bundle + Public Dataset v2.0 Hub
+ * - Single-WebGL Contextual Graph Drawer ("Locate in graph") with exact prior view/camera/scroll return
+ * - Browser-synced `prefers-color-scheme` theme (Auto / Light / Dark) + `⌘K / Ctrl+K` Command Palette
  */
 
 import { SphereRenderer } from './renderer.js';
@@ -7,10 +19,57 @@ import { Inspector } from './inspector.js';
 import { ControlsManager } from './controls.js';
 import { ArchitectureView } from './architecture-view.js';
 import { CoverageTour } from './coverage-tour.js';
+import { AVADataStore } from './data-store.js';
+import {
+  h,
+  clearChildren,
+  copyWithMorph,
+  bindSpotlightDelegation,
+  runViewTransition,
+} from './ui-utils.js?v=ava22';
+import { CommandPalette } from './command-palette.js?v=ava22';
+import { CasesWorkbenchView } from './cases-view.js?v=ava22';
+import { EvidenceToolsView } from './tools-evidence.js?v=ava22';
+import { DiscoverToolsView } from './tools-discover.js?v=ava22';
+import { ExperimentsToolsView } from './tools-experiments.js?v=ava22';
+import { EvaluateAndResourcesView } from './tools-evaluate.js?v=ava22';
 
-const THEME_STORAGE_KEY = 'hwm_kg_theme_v1';
+const THEME_MODE_KEY = 'ava_theme_mode_v2';
 
-class KGExplorerApp {
+const DESTINATION_SUBTOOLS = {
+  architecture: [
+    {id:'blueprint',label:'Blueprint'},
+    {id:'stories',label:'Run a story'},
+    { id: 'cases', label: 'Detailed walkthroughs' },
+    { id: 'exploded', label: 'Exploded Pillar Layers' },
+  ],
+  evidence: [
+    {id:'papers',label:'Paper explorer'},
+    { id: 'claim-explorer', label: 'Trace a claim' },
+    { id: 'paper-comparison', label: 'Compare papers' },
+    { id: 'bring-your-own-paper', label: 'Check a PDF' },
+  ],
+  discover: [
+    { id: 'gap-explorer', label: 'Tool 4 · Research Gap Explorer' },
+    { id: 'sensitivity-analysis', label: 'Tool 10 · Sensitivity Analysis' },
+    { id:'results',label:'Results' }, { id: 'chart-builder', label: 'Live charts' }, {id:'legacy-chart',label:'More datasets'},
+  ],
+  experiments: [
+    { id: 'break-architecture', label: 'Tool 1 · Break the Architecture' },
+    { id: 'equation-playground', label: 'Tool 3 · Equation Playground' },
+    { id: 'reproducibility-lab', label: 'Tool 8 · Reproducibility Lab' },
+  ],
+  evaluate: [
+    { id: 'build-world-model', label: 'Tool 2 · Build Your Own World Model' },
+    { id: 'review-architecture', label: 'Tool 9 · Review Your Architecture' },
+  ],
+  resources: [
+    {id:'downloads',label:'Downloads'},
+    { id: 'dataset-hub', label: 'Version & checksums' },
+  ],
+};
+
+class AVAObservatoryApp {
   constructor() {
     this.worker = null;
     this.renderer = null;
@@ -28,12 +87,35 @@ class KGExplorerApp {
     this.reqCounter = 0;
     this.overlayReqCounter = 0;
     this.explainReqSeq = 0;
-    this.workspaceTab = 'graph';
-    this.theme = this.loadSavedTheme();
+
+    // Navigation state
+    this.activeDest = 'graph'; // 'graph' | 'architecture' | 'evidence' | 'discover' | 'experiments' | 'evaluate' | 'resources'
+    this.activeSubtool = 'graph'; // inside graph: 'graph' | 'tour'; inside other dests: subtool id
+    this.workspaceTab = 'graph'; // legacy internal sync ('graph' | 'architecture' | 'tour')
+    this.hasInitialDeepLink = this.detectInitialDeepLink();
     this.zenMode = false;
     this._preZenPanels = null;
 
+    // Contextual Graph Drawer state
+    this.contextDrawerOpen = false;
+    this.returnContext = null;
+
+    // Theme mode ('auto' | 'light' | 'dark')
+    this.themeMode = this.loadSavedThemeMode();
+    this.theme = this.resolveEffectiveTheme(this.themeMode);
+
     this.els = {
+      graphWorkspace: document.getElementById('graph-workspace'),
+      graphBottomBar: document.getElementById('graph-bottom-bar'),
+      graphQuickActions: document.getElementById('graph-quick-actions'),
+      canvasHome: document.getElementById('graph-canvas-home'),
+      canvasHost: document.getElementById('canvas-host'),
+      destHost: document.getElementById('ava-destination-host'),
+      destSubbar: document.getElementById('dest-subbar'),
+      destToolIndex: document.getElementById('dest-tool-index'),
+      destSubbarRight: document.getElementById('dest-subbar-right'),
+      destScrollCanvas: document.getElementById('dest-scroll-canvas'),
+      instrumentIsland: document.getElementById('instrument-island'),
       overlay: document.getElementById('state-overlay'),
       spinner: document.getElementById('state-spinner'),
       stateTitle: document.getElementById('state-title'),
@@ -47,9 +129,6 @@ class KGExplorerApp {
       hoverLabel: document.getElementById('hover-label'),
       selectedLabel: document.getElementById('selected-label'),
       a11yStatus: document.getElementById('a11y-status'),
-      btnTheme: document.getElementById('btn-theme-toggle'),
-      themeIcon: document.getElementById('theme-icon'),
-      themeLabel: document.getElementById('theme-label'),
       btnZen: document.getElementById('btn-zen-globe'),
       btnResetLayout: document.getElementById('btn-reset-layout'),
       btnCopyPermalink: document.getElementById('btn-copy-permalink'),
@@ -57,10 +136,23 @@ class KGExplorerApp {
       zenContextChip: document.getElementById('zen-context-chip'),
       btnZenExit: document.getElementById('btn-zen-exit'),
       btnZenReset: document.getElementById('btn-zen-reset'),
+      // Contextual Graph Drawer elements
+      contextBackdrop: document.getElementById('context-graph-backdrop'),
+      contextDrawer: document.getElementById('context-graph-drawer'),
+      contextTitle: document.getElementById('context-drawer-title'),
+      contextWhy: document.getElementById('context-drawer-why'),
+      contextUnmapped: document.getElementById('context-drawer-unmapped'),
+      contextMount: document.getElementById('context-graph-mount'),
+      btnCloseContext: document.getElementById('btn-close-context-drawer'),
+      btnContextReturn: document.getElementById('btn-context-return'),
+      btnContextFull: document.getElementById('btn-context-open-full'),
     };
 
-    this.applyTheme(this.theme, false);
+    this.applyThemeMode(this.themeMode, false);
+    this.bindSystemColorSchemeListener();
+    bindSpotlightDelegation(document);
 
+    // Sub-modules for Graph, Inspector, Architecture Blueprint & Coverage Tour
     this.inspector = new Inspector({
       onSelectNode: (idx) => this.selectNode(idx, true),
       onSelectNodeById: (id) => this.selectNodeById(id),
@@ -69,16 +161,14 @@ class KGExplorerApp {
       onCopyCitation: (fmt, info, btn) => this.copyCitation(fmt, info, btn),
       onCopyPermalink: (btn) => {
         const url = this.buildPermalink();
-        this.copyTextWithFeedback(url, btn, 'Copied ✓', 'Shareable link copied to clipboard.');
+        copyWithMorph(url, btn, { toastMessage: 'Shareable link copied to clipboard', onAnnounce: (m) => this.announce(m) });
       },
       onFocusPositions: (positions) => {
         if (this.webglReady) this.renderer.focusOnPositions(positions);
       },
       onBackToComponent: () => this.showArchEvidenceInspector(),
       onJumpToComponent: (compId) => {
-        if (this.workspaceTab !== 'architecture') this.setWorkspaceTab('architecture');
-        this.showArchEvidenceInspector();
-        this.archView.pinComponentWhenReady(compId);
+        this.navigateTo('architecture', 'blueprint', { comp: compId });
       },
     });
 
@@ -86,6 +176,7 @@ class KGExplorerApp {
       onFilterChange: (state) => this.applyFilters(state),
       onSearch: (q) => this.worker && this.worker.postMessage({ type: 'search', query: q, limit: 40 }),
       onSelectSearchResult: (item) => {
+        if (this.activeDest !== 'graph') this.navigateTo('graph', 'graph');
         if (item.kind === 'edge') {
           this.selectEdge(item.edgeIdx, true);
         } else {
@@ -107,9 +198,7 @@ class KGExplorerApp {
       },
       onClearSelection: () => this.clearSelection(),
       onSetPathSlot: (slot) => {
-        if (this.selectedNodeSummary) {
-          this.controls.setPathSlot(slot, this.selectedNodeSummary);
-        }
+        if (this.selectedNodeSummary) this.controls.setPathSlot(slot, this.selectedNodeSummary);
       },
       onFindPath: (a, b) => this.worker && this.worker.postMessage({ type: 'findPath', startIdx: a, endIdx: b }),
       onClearPath: () => {
@@ -159,30 +248,20 @@ class KGExplorerApp {
       onLayoutResize: () => this.scheduleRendererResize(),
       onRequestFullGlobe: (enabled) => this.setZenMode(enabled),
       onAnnounce: (msg) => this.announce(msg),
-      onCopyText: (text, btn, okLbl, msg) => this.copyTextWithFeedback(text, btn, okLbl, msg),
+      onCopyText: (text, btn, okLbl, msg) => copyWithMorph(text, btn, { copiedLabel: okLbl, toastMessage: msg, onAnnounce: (m) => this.announce(m) }),
       onCopyCitation: (fmt, info, btn) => this.copyCitation(fmt, info, btn),
       onOpenModal: (id, trigger) => this.controls.openModal(id, trigger),
       onDownloadJson: (obj, filename) => this.downloadJson(obj, filename),
       onCopyComponentLink: (compId, btn) => {
         const params = new URLSearchParams({ tab: 'architecture', comp: compId });
         const url = `${window.location.origin}${window.location.pathname}#${params.toString()}`;
-        this.copyTextWithFeedback(url, btn, 'Copied ✓', `Copied link to component ${compId}.`);
+        copyWithMorph(url, btn, { toastMessage: `Copied link to component ${compId}`, onAnnounce: (m) => this.announce(m) });
       },
       onComponentPinned: (comp) => {
         if (comp && this.workspaceTab === 'architecture') {
           this.showArchEvidenceInspector(false);
-        }
-        if (comp && window.matchMedia('(max-width: 1100px)').matches) {
           this.setPanelCollapsed('left', true);
           this.setPanelCollapsed('right', false);
-        }
-        if (this.zenMode && this.els.zenContextChip) {
-          if (comp) {
-            this.els.zenContextChip.textContent = `Pinned: ${comp.label}`;
-            this.els.zenContextChip.classList.remove('hidden');
-          } else {
-            this.els.zenContextChip.classList.add('hidden');
-          }
         }
       },
     });
@@ -214,8 +293,111 @@ class KGExplorerApp {
       onAnnounce: (msg) => this.announce(msg),
     });
 
-    this.bindWorkspaceTabs();
-    this.bindGlobalToolbar();
+    // Instantiate Research Companion Tool Views
+    const locateHandler = (req) => this.openContextualGraphDrawer(req);
+
+    this.casesView = new CasesWorkbenchView({
+      onLocateInGraph: locateHandler,
+      onNavigateTool: (dest, sub, extra) => this.navigateTo(dest, sub, extra),
+      onOpenEnlargedDiagram: (trigger) => this.controls.openModal('modal-arch-figure', trigger),
+      onStateUrlSync: (caseParams) => {
+        if (this.activeDest === 'architecture' && this.activeSubtool === 'cases') {
+          this.writeUrlHash({ dest: 'architecture', sub: 'cases', ...caseParams });
+        }
+      },
+      onAnnounce: (m) => this.announce(m),
+    });
+
+    this.evidenceTools = new EvidenceToolsView({
+      onLocateInGraph: locateHandler,
+      onOpenPaperModal: (pid, pg) => this.controls.openPdfModal(pid, pg, this.manifest),
+      onAnnounce: (m) => this.announce(m),
+    });
+
+    this.discoverTools = new DiscoverToolsView({
+      onLocateInGraph: locateHandler,
+      onAnnounce: (m) => this.announce(m),
+    });
+
+    this.experimentsTools = new ExperimentsToolsView({
+      onLocateInGraph: locateHandler,
+      onNavigateCase: (caseId) => this.navigateTo('architecture', 'cases', { story: caseId }),
+      onAnnounce: (m) => this.announce(m),
+    });
+
+    this.evaluateTools = new EvaluateAndResourcesView({
+      onLocateInGraph: locateHandler,
+      onSwitchEvaluateSubtool: (sub) => this.navigateTo('evaluate', sub),
+      onAnnounce: (m) => this.announce(m),
+    });
+
+    this.cmdPalette = new CommandPalette({
+      onExecute: (action) => this.handlePaletteAction(action),
+    });
+
+    this.bindNavigationAndControls();
+  }
+
+  detectInitialDeepLink() {
+    const rawHash = (window.location.hash || '').replace(/^#/, '');
+    const rawSearch = (window.location.search || '').replace(/^\?/, '');
+    return Boolean(rawHash || rawSearch);
+  }
+
+  // =========================================================================
+  // Theme Management (`prefers-color-scheme` Auto + Light + Dark)
+  // =========================================================================
+
+  loadSavedThemeMode() {
+    try {
+      const saved = localStorage.getItem(THEME_MODE_KEY);
+      if (saved === 'auto' || saved === 'light' || saved === 'dark') return saved;
+    } catch { /* ignore */ }
+    return 'auto';
+  }
+
+  resolveEffectiveTheme(mode) {
+    if (mode === 'light' || mode === 'dark') return mode;
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return prefersDark ? 'dark' : 'light';
+  }
+
+  bindSystemColorSchemeListener() {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq || typeof mq.addEventListener !== 'function') return;
+    mq.addEventListener('change', () => {
+      if (this.themeMode === 'auto') {
+        this.applyThemeMode('auto', true);
+      }
+    });
+  }
+
+  applyThemeMode(mode, announceChange = true) {
+    this.themeMode = ['auto', 'light', 'dark'].includes(mode) ? mode : 'auto';
+    this.theme = this.resolveEffectiveTheme(this.themeMode);
+    document.documentElement.setAttribute('data-theme', this.theme);
+    document.documentElement.setAttribute('data-theme-mode', this.themeMode);
+
+    try {
+      localStorage.setItem(THEME_MODE_KEY, this.themeMode);
+    } catch { /* ignore */ }
+
+    document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+      const act = btn.dataset.themeChoice === this.themeMode;
+      btn.classList.toggle('active', act);
+      btn.setAttribute('aria-pressed', String(act));
+    });
+
+    if (this.renderer && this.webglReady) {
+      this.renderer.setTheme(this.theme);
+    }
+    // Re-render 3D canvas chart if currently visible so dark/light background syncs
+    if (this.activeDest === 'discover' && this.activeSubtool === 'legacy-chart') {
+      this.discoverTools.renderChartBuilder(this.els.destScrollCanvas);
+    }
+    if (announceChange) {
+      this.announce(`Theme set to ${this.themeMode} (${this.theme}).`);
+    }
   }
 
   announce(message) {
@@ -226,41 +408,600 @@ class KGExplorerApp {
     });
   }
 
-  loadSavedTheme() {
-    try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // Ignore storage errors
+  // =========================================================================
+  // 7-Destination Routing, Viewport Reclamation & Offscreen WebGL Pause
+  // =========================================================================
+
+  navigateTo(dest, subtool = null, extraParams = {}) {
+    const validDest = ['graph', 'architecture', 'evidence', 'discover', 'experiments', 'evaluate', 'resources'].includes(dest)
+      ? dest
+      : 'graph';
+
+    let resolvedSub = subtool;
+    if (validDest === 'graph') {
+      resolvedSub = subtool === 'tour' ? 'tour' : 'graph';
+    } else if (!resolvedSub) {
+      resolvedSub = DESTINATION_SUBTOOLS[validDest]?.[0]?.id || 'default';
     }
-    return 'light'; // Default Academic Light theme per publication spec
+
+    // Close contextual graph drawer if open
+    if (this.contextDrawerOpen) {
+      this.closeContextualGraphDrawer(false);
+    }
+
+    runViewTransition(() => {
+      this.activeDest = validDest;
+      document.querySelectorAll('[data-quick]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.quick===resolvedSub));
+      this.activeSubtool = resolvedSub;
+
+      // Update top 7-destination tab buttons
+      document.querySelectorAll('.dest-nav-btn').forEach((btn) => {
+        const act = btn.dataset.dest === validDest;
+        btn.classList.toggle('active', act);
+        btn.setAttribute('aria-selected', String(act));
+      });
+
+      const usesSplitGraphSurface =
+        validDest === 'graph' || (validDest === 'architecture' && resolvedSub === 'blueprint');
+
+      if (usesSplitGraphSurface) {
+        this.els.destHost.classList.add('hidden');
+        this.els.graphWorkspace.classList.remove('hidden');
+        this.els.graphBottomBar.classList.remove('hidden');
+        this.els.graphQuickActions.classList.remove('hidden');
+
+        if (this.renderer && this.webglReady) {
+          this.renderer.setPaused(false);
+        }
+
+        if (validDest === 'architecture' && resolvedSub === 'blueprint') {
+          this.setWorkspaceTab('architecture');
+          if (extraParams.comp) {
+            this.archView.pinComponentWhenReady(extraParams.comp);
+          }
+          this.updateIslandStatus('Architecture Blueprint · 15 components & 270 KG evidence paths');
+        } else if (resolvedSub === 'tour') {
+          this.setWorkspaceTab('tour');
+          this.updateIslandStatus('100% Graph Coverage Tour · 81 node + 202 edge batches');
+        } else {
+          this.setWorkspaceTab('graph');
+          this.updateIslandStatus('KG Ready · 95 analyzed / 211 papers');
+        }
+        this.scheduleRendererResize();
+      } else {
+        // Reclaim 100% of viewport for full-canvas research tools & pause offscreen WebGL!
+        if (this.workspaceTab === 'architecture') this.archView.close();
+        if (this.workspaceTab === 'tour') this.tour.close();
+        this.workspaceTab = 'reclaimed';
+
+        this.els.graphWorkspace.classList.add('hidden');
+        this.els.graphBottomBar.classList.add('hidden');
+        this.els.graphQuickActions.classList.add('hidden');
+        this.els.destHost.classList.remove('hidden');
+
+        if (this.renderer && this.webglReady && !this.contextDrawerOpen) {
+          this.renderer.setPaused(true);
+        }
+
+        this.renderDestinationSubbar(validDest, resolvedSub);
+        this.renderActiveSubtool(validDest, resolvedSub, extraParams);
+      }
+    });
+
+    // Update URL hash cleanly without scrolling jump
+    if (!(validDest === 'architecture' && resolvedSub === 'cases')) {
+      const hashObj = { dest: validDest };
+      if (resolvedSub && resolvedSub !== 'graph') hashObj.sub = resolvedSub;
+      if(resolvedSub==='papers'&&extraParams.subset)hashObj.subset=extraParams.subset;
+      if(['results','chart-builder'].includes(resolvedSub)&&extraParams.view)hashObj.view=extraParams.view;
+      if (extraParams.episode) hashObj.episode=extraParams.episode;
+      if (extraParams.comp) hashObj.comp = extraParams.comp;
+      this.writeUrlHash(hashObj);
+    }
   }
 
-  applyTheme(theme, announceChange = true) {
-    this.theme = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', this.theme);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, this.theme);
-    } catch {
-      // Ignore storage errors
+  writeUrlHash(paramsObj) {
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(paramsObj)) {
+      if (v !== null && v !== undefined && v !== '') sp.set(k, String(v));
     }
-    const isDark = this.theme === 'dark';
-    if (this.els.btnTheme) {
-      this.els.btnTheme.setAttribute('aria-pressed', String(isDark));
-    }
-    if (this.els.themeIcon) {
-      this.els.themeIcon.textContent = isDark ? '☀' : '☾';
-    }
-    if (this.els.themeLabel) {
-      this.els.themeLabel.textContent = isDark ? 'Academic Light' : 'Dark Lab';
-    }
-    if (this.renderer && this.webglReady) {
-      this.renderer.setTheme(this.theme);
-    }
-    if (announceChange) {
-      this.announce(isDark ? 'Switched to Dark Lab theme.' : 'Switched to Academic Light theme.');
+    const nextHash = `#${sp.toString()}`;
+    if (window.location.hash !== nextHash) {
+      history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
     }
   }
+
+  updateIslandStatus(text, isLoading = false) {
+    if (!this.els.loadingPill || !this.els.instrumentIsland) return;
+    this.els.loadingPill.textContent = text;
+    this.els.instrumentIsland.classList.toggle('is-loading', isLoading);
+  }
+
+  renderDestinationSubbar(dest, activeSub) {
+    clearChildren(this.els.destToolIndex);
+    clearChildren(this.els.destSubbarRight);
+
+    const list = DESTINATION_SUBTOOLS[dest] || [];
+    for (const item of list) {
+      const isAct = item.id === activeSub;
+      this.els.destToolIndex.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            'aria-selected': String(isAct),
+            class: `tool-index-btn ${isAct ? 'active' : ''}`,
+            onClick: () => this.navigateTo(dest, item.id),
+          },
+          item.label
+        )
+      );
+    }
+
+    const current=list.find(x=>x.id===activeSub);
+    if(current)this.els.destSubbarRight.append(helpButton(activeSub,current.label));
+    this.els.destSubbarRight.appendChild(
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn btn-xs btn-locate-graph',
+          onClick: (e) =>
+            this.openContextualGraphDrawer({
+              targetId: 'M7',
+              reason: 'Contextual 3D Knowledge Graph drawer — inspect any paper or module without losing your active tool state.',
+              triggerEl: e.currentTarget,
+            }),
+        },
+        '◎ Open Graph Drawer'
+      )
+    );
+  }
+
+  async renderActiveSubtool(dest, sub, extra = {}) {
+    const host = this.els.destScrollCanvas;
+    host.scrollTop = 0;
+    if(['stories','papers','downloads'].includes(sub)){
+      this.updateIslandStatus(DESTINATION_SUBTOOLS[dest]?.find(x=>x.id===sub)?.label || sub);
+      return renderStudio(host,this,sub,extra);
+    }
+
+    if (dest === 'architecture') {
+      const [archEv, formulas, trajRows] = await Promise.all([
+        AVADataStore.getArchitectureEvidence(),
+        AVADataStore.getFormulas(),
+        AVADataStore.getTrajectoryRows(),
+      ]);
+      this.casesView.setData({ archEvidence: archEv, formulasDoc: formulas, trajectoryRows: trajRows });
+
+      if (sub === 'exploded') {
+        this.updateIslandStatus('Architecture · Exploded Pillar Layer Anatomy');
+        this.casesView.renderExplodedViewInto(host);
+      } else {
+        if (extra.story) {
+          if (extra.cstage) this.casesView.loadFromUrlParams(extra);
+          else this.casesView.selectCase(extra.story);
+        }
+        this.updateIslandStatus(`Failure & Repair Walkthrough · ${this.casesView.state.caseId.toUpperCase()}`);
+        this.casesView.renderCasesInto(host);
+      }
+      return;
+    }
+
+    if (dest === 'evidence') {
+      if (sub === 'paper-comparison') {
+        this.updateIslandStatus('Tool 6 · Paper Comparison Matrix (2–5 Papers)');
+        await this.evidenceTools.renderPaperComparison(host);
+      } else if (sub === 'bring-your-own-paper') {
+        this.updateIslandStatus('Tool 5 · Bring Your Own Paper (Local Browser PDF Audit)');
+        this.evidenceTools.renderBringYourOwnPaper(host);
+      } else {
+        if (extra.claim) this.evidenceTools.selectClaim(extra.claim);
+        this.updateIslandStatus('Tool 7 · Claim-to-Evidence Explorer (Live Verified 60/95)');
+        await this.evidenceTools.renderClaimExplorer(host);
+      }
+      return;
+    }
+
+    if (dest === 'discover') {
+      if (sub === 'sensitivity-analysis') {
+        this.updateIslandStatus('Tool 10 · Live Denominator & Coding-Rule Sensitivity');
+        await this.discoverTools.renderSensitivityAnalysis(host);
+      } else if (sub === 'results'||sub==='chart-builder') {
+        this.updateIslandStatus(sub==='results'?'Paper results':'Chart builder');
+        const module=await import('./results.js');
+        if(this.activeSubtool===sub)await module.mount(host,sub,extra);
+      } else if (sub === 'legacy-chart') {
+        this.updateIslandStatus('Additional chart datasets');
+        await this.discoverTools.renderChartBuilder(host);
+      } else {
+        this.updateIslandStatus('Tool 4 · Research Gap Explorer (95 Analyzed / 116 Excluded)');
+        await this.discoverTools.renderGapExplorer(host);
+      }
+      return;
+    }
+
+    if (dest === 'experiments') {
+      if (sub === 'equation-playground') {
+        if (extra.eq) this.experimentsTools.selectEquationById(extra.eq);
+        this.updateIslandStatus('Tool 3 · Equation Playground (3 Epistemic Depth Tiers)');
+        this.experimentsTools.renderEquationPlayground(host);
+      } else if (sub === 'reproducibility-lab') {
+        this.updateIslandStatus('Tool 8 · Reproducibility Lab (600 Paired Rows + Web Worker)');
+        await this.experimentsTools.renderReproducibilityLab(host);
+      } else {
+        this.updateIslandStatus('Tool 1 · Break the Architecture (Dual-Circuit Fault Simulator)');
+        this.experimentsTools.renderBreakArchitecture(host);
+      }
+      return;
+    }
+
+    if (dest === 'evaluate') {
+      if (sub === 'review-architecture') {
+        this.updateIslandStatus('Tool 9 · Review Your Architecture (Diagnostic Report)');
+        this.evaluateTools.renderReviewArchitecture(host);
+      } else {
+        this.updateIslandStatus('Tool 2 · Build Your Own World Model (M1–M10 Contract Checker)');
+        this.evaluateTools.renderBuildWorldModel(host);
+      }
+      return;
+    }
+
+    if (dest === 'resources') {
+      this.updateIslandStatus('Resources · Public Dataset v2.0.0 & Reconciled Formulas');
+      await this.evaluateTools.renderResourcesHub(host);
+    }
+  }
+
+  // =========================================================================
+  // Single-WebGL Contextual Graph Drawer ("Locate in graph" + Exact Return)
+  // =========================================================================
+
+  openContextualGraphDrawer({ targetId, reason = '', manuscriptSection = '', fallbackModuleIds = [], triggerEl = null }) {
+    // If already on full Graph view and target exists, focus directly on the main sphere
+    if (this.activeDest === 'graph' && targetId) {
+      this.resolveAndSelectGraphEntity(targetId);
+      return;
+    }
+
+    if (!this.contextDrawerOpen) {
+      this.returnContext = {
+        dest: this.activeDest,
+        subtool: this.activeSubtool,
+        scrollTop: this.els.destScrollCanvas?.scrollTop || 0,
+        savedCamera: this.renderer && this.webglReady ? this.renderer.getCameraState() : null,
+        triggerEl: triggerEl || document.activeElement,
+      };
+    }
+
+    this.contextDrawerOpen = true;
+    this.els.contextBackdrop.classList.remove('hidden');
+    this.els.contextDrawer.classList.remove('hidden');
+
+    const returnLabel = DESTINATION_SUBTOOLS[this.activeDest]?.find((s) => s.id === this.activeSubtool)?.label || this.activeDest;
+    this.els.btnContextReturn.textContent = `← Return to ${returnLabel.split('·')[1]?.trim() || returnLabel}`;
+
+    // Reparent the single WebGL `#canvas-host` into `#context-graph-mount`!
+    if (this.els.canvasHost && this.els.contextMount && this.els.canvasHost.parentElement !== this.els.contextMount) {
+      this.els.contextMount.appendChild(this.els.canvasHost);
+    }
+    if (this.renderer && this.webglReady) {
+      this.renderer.setPaused(false);
+      this.scheduleRendererResize();
+    }
+
+    clearChildren(this.els.contextUnmapped);
+
+    if (!targetId) {
+      // Honest handling when a theoretical construct (e.g. trace property phi_1..phi_11) has no empirical KG node
+      this.els.contextTitle.textContent = `Specification Construct (${manuscriptSection || 'AVA-v10'})`;
+      this.els.contextWhy.textContent = reason || 'Proposed AVA trace invariant — no empirical node exists in the 211-paper KG.';
+      this.els.contextUnmapped.classList.remove('hidden');
+      this.els.contextUnmapped.appendChild(
+        h('div', {}, [
+          h('strong', { style: 'display:block;margin-bottom:4px;' }, 'Honest Provenance Notice (No Invented Edges)'),
+          h('p', { style: 'margin:0 0 8px;font-size:12px;' },
+            `This item is a normative specification requirement in AVA-v10 (${manuscriptSection || 'sec:app_governance'}), not an extracted entity from published papers. You can inspect its constrained architecture slot(s) below:`
+          ),
+          h(
+            'div',
+            { style: 'display:flex;gap:6px;flex-wrap:wrap;' },
+            (fallbackModuleIds.length ? fallbackModuleIds : ['M9', 'M10']).map((mId) =>
+              h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'btn btn-xs btn-accent',
+                  onClick: () => {
+                    this.els.contextTitle.textContent = `Module Slot ${mId} Precedents`;
+                    this.resolveAndSelectGraphEntity(mId);
+                  },
+                },
+                `Focus ${mId} Precedents`
+              )
+            )
+          ),
+        ])
+      );
+      if (fallbackModuleIds[0]) this.resolveAndSelectGraphEntity(fallbackModuleIds[0]);
+    } else {
+      this.els.contextUnmapped.classList.add('hidden');
+      this.els.contextTitle.textContent = `Graph Neighborhood: ${targetId}`;
+      this.els.contextWhy.textContent = reason || `Showing empirical neighborhood and relationships for ${targetId} in the 40,324-node knowledge graph.`;
+      this.resolveAndSelectGraphEntity(targetId);
+    }
+
+    requestAnimationFrame(() => this.els.btnContextReturn.focus());
+  }
+
+  resolveAndSelectGraphEntity(targetId) {
+    if (!this.worker || !targetId) return;
+    // Normalize bare 3-digit / A / B paper IDs to `paper:<id>`
+    let lookupId = String(targetId);
+    if (/^(?:\d{3}|A\d{2}|B\d{3})$/.test(lookupId)) {
+      lookupId = `paper:${lookupId}`;
+    }
+    this.selectNodeById(lookupId);
+  }
+
+  closeContextualGraphDrawer(restoreCameraAndFocus = true) {
+    if (!this.contextDrawerOpen) return;
+    this.contextDrawerOpen = false;
+    this.els.contextBackdrop.classList.add('hidden');
+    this.els.contextDrawer.classList.add('hidden');
+
+    // Reparent `#canvas-host` back to `#graph-canvas-home`
+    if (this.els.canvasHost && this.els.canvasHome && this.els.canvasHost.parentElement !== this.els.canvasHome) {
+      this.els.canvasHome.appendChild(this.els.canvasHost);
+    }
+
+    const ctx = this.returnContext;
+    this.returnContext = null;
+
+    const onGraphSurface =
+      this.activeDest === 'graph' || (this.activeDest === 'architecture' && this.activeSubtool === 'blueprint');
+
+    if (this.renderer && this.webglReady) {
+      if (restoreCameraAndFocus && ctx?.savedCamera) {
+        this.renderer.setCameraState(ctx.savedCamera);
+      }
+      if (onGraphSurface) {
+        this.renderer.setPaused(false);
+        this.scheduleRendererResize();
+      } else {
+        this.renderer.setPaused(true);
+      }
+    }
+
+    if (restoreCameraAndFocus && ctx) {
+      if (this.els.destScrollCanvas && typeof ctx.scrollTop === 'number') {
+        this.els.destScrollCanvas.scrollTop = ctx.scrollTop;
+      }
+      if (ctx.triggerEl && typeof ctx.triggerEl.focus === 'function') {
+        ctx.triggerEl.focus();
+      }
+    }
+  }
+
+  // =========================================================================
+  // Command Palette (`⌘K`) & UI Event Bindings
+  // =========================================================================
+
+  handlePaletteAction(action) {
+    if (!action) return;
+    if (action.type === 'navigate') {
+      this.navigateTo(action.dest, action.subtool || null,action.params||{});
+    } else if (action.type === 'open-case') {
+      this.navigateTo('architecture', 'stories', { episode: action.caseId });
+    } else if (action.type === 'open-claim') {
+      this.navigateTo('evidence', 'claim-explorer', { claim: action.claimId });
+    } else if (action.type === 'open-equation') {
+      this.navigateTo('experiments', 'equation-playground', { eq: action.equationId });
+    } else if (action.type === 'locate-graph') {
+      if (this.activeDest === 'graph') {
+        this.resolveAndSelectGraphEntity(action.targetId);
+      } else {
+        this.openContextualGraphDrawer({
+          targetId: action.targetId,
+          reason: `Selected paper [${action.paperId}] from Command Palette.`,
+        });
+      }
+    }
+  }
+
+  bindNavigationAndControls() {
+    install(this,DESTINATION_SUBTOOLS);
+    // Top 7-Destination buttons (Click + Left/Right Arrow WAI-ARIA tablist keyboard nav)
+    const destBtns = Array.from(document.querySelectorAll('.dest-nav-btn'));
+    destBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => this.navigateTo(btn.dataset.dest));
+      btn.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          const nextIdx = (idx + (ev.key === 'ArrowRight' ? 1 : -1) + destBtns.length) % destBtns.length;
+          destBtns[nextIdx].focus();
+          this.navigateTo(destBtns[nextIdx].dataset.dest);
+        } else if (ev.key === 'Home') {
+          ev.preventDefault();
+          destBtns[0].focus();
+          this.navigateTo(destBtns[0].dataset.dest);
+        } else if (ev.key === 'End') {
+          ev.preventDefault();
+          destBtns[destBtns.length - 1].focus();
+          this.navigateTo(destBtns[destBtns.length - 1].dataset.dest);
+        }
+      });
+    });
+
+    // 3-Way Theme buttons
+    document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => this.applyThemeMode(btn.dataset.themeChoice, true));
+    });
+
+    // Command Palette button
+    document.getElementById('btn-open-cmdk')?.addEventListener('click', (e) => {
+      this.cmdPalette.open(e.currentTarget);
+    });
+
+    // Graph Sub-tabs & Jump buttons
+    document.querySelectorAll('[data-workspace-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const wt = btn.dataset.workspaceTab;
+        if (wt === 'architecture') this.navigateTo('architecture', 'blueprint');
+        else if (wt === 'tour') this.navigateTo('graph', 'tour');
+        else this.navigateTo('graph', 'graph');
+      });
+    });
+    document.getElementById('btn-open-tour-mode')?.addEventListener('click', () => this.navigateTo('graph', 'tour'));
+    document.getElementById('btn-jump-exploded')?.addEventListener('click', () => this.navigateTo('architecture', 'exploded'));
+    document.getElementById('btn-jump-cases')?.addEventListener('click', () => this.navigateTo('architecture', 'stories'));
+    document.getElementById('btn-arch-open-cases')?.addEventListener('click', () => this.navigateTo('architecture', 'stories'));
+
+    // First-screen Right Dock: Mini-Architecture Module Pills, 5 Cases, and 10 Tools
+    document.querySelectorAll('[data-mini-mod]').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const modId = pill.dataset.miniMod;
+        document.querySelectorAll('[data-mini-mod]').forEach((p) => p.classList.toggle('is-pinned', p === pill));
+        this.selectNodeById(modId);
+      });
+    });
+    document.getElementById('btn-mini-open-arch')?.addEventListener('click', () => this.navigateTo('architecture', 'blueprint'));
+    document.getElementById('btn-mini-open-exploded')?.addEventListener('click', () => this.navigateTo('architecture', 'exploded'));
+
+    document.querySelectorAll('[data-launch-case]').forEach((btn) => {
+      btn.addEventListener('click', () => this.navigateTo('architecture', 'stories', { episode: btn.dataset.launchCase }));
+    });
+    document.querySelectorAll('[data-launch-dest]').forEach((btn) => {
+      btn.addEventListener('click', () => this.navigateTo(btn.dataset.launchDest, btn.dataset.launchSub));
+    });
+
+    // Contextual Graph Drawer buttons & Escape dismissal
+    this.els.btnCloseContext?.addEventListener('click', () => this.closeContextualGraphDrawer(true));
+    this.els.btnContextReturn?.addEventListener('click', () => this.closeContextualGraphDrawer(true));
+    this.els.contextBackdrop?.addEventListener('click', () => this.closeContextualGraphDrawer(true));
+    this.els.btnContextFull?.addEventListener('click', () => {
+      this.closeContextualGraphDrawer(false);
+      this.navigateTo('graph', 'graph');
+    });
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && this.contextDrawerOpen) {
+        ev.preventDefault();
+        this.closeContextualGraphDrawer(true);
+      }
+    });
+
+    // Global toolbar controls (Full Globe, Reset, Copy Permalink)
+    const sideGraph = document.getElementById('expand-side-graph');
+    sideGraph.addEventListener('click', () => {
+      this.setZenMode(true);
+      this.els.btnZenExit?.focus();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && this.zenMode && this.workspaceTab === 'architecture'
+          && !document.querySelector('[role="dialog"]:not(.hidden):not([hidden])')) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.setZenMode(false);
+      }
+    }, true);
+    this.els.btnZen?.addEventListener('click', () => this.setZenMode(!this.zenMode));
+    this.els.btnZenExit?.addEventListener('click', () => this.setZenMode(false));
+    this.els.btnResetLayout?.addEventListener('click', () => this.resetLayout());
+    this.els.btnZenReset?.addEventListener('click', () => this.resetLayout());
+    this.els.btnCopyPermalink?.addEventListener('click', () => {
+      const url = this.buildPermalink();
+      copyWithMorph(url, this.els.btnCopyPermalink, {
+        toastMessage: 'Copied shareable deep link',
+        onAnnounce: (m) => this.announce(m),
+      });
+    });
+    document.getElementById('btn-insp-permalink')?.addEventListener('click', (e) => {
+      const url = this.buildPermalink();
+      copyWithMorph(url, e.currentTarget, {
+        toastMessage: 'Copied entity permalink',
+        onAnnounce: (m) => this.announce(m),
+      });
+    });
+    document.getElementById('btn-arch-back')?.addEventListener('click', () => this.showArchEvidenceInspector());
+
+    window.addEventListener('hashchange', () => {
+      if (this.manifest) this.restoreRouteFromLocation();
+    });
+  }
+
+  // =========================================================================
+  // Deep-Link Routing (Supports Legacy `#tab=...`, `?view=...&story=...`, and `#dest=...`)
+  // =========================================================================
+
+  restoreRouteFromLocation() {
+    const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const queryParams = new URLSearchParams((window.location.search || '').replace(/^\?/, ''));
+    const getParam = (k) => hashParams.get(k) || queryParams.get(k);
+
+    const dest = getParam('dest');
+    const sub = getParam('sub');
+    const legacyTab = getParam('tab') || getParam('view');
+    const comp = getParam('comp');
+    const story = getParam('story');
+    const nodeId = getParam('node');
+    const edgeId = getParam('edge');
+    const phase = getParam('phase');
+    const batch = getParam('batch');
+
+    if (story && (!dest || dest === 'architecture')) {
+      const storyObj = Object.fromEntries([...queryParams.entries(), ...hashParams.entries()]);
+      this.navigateTo('architecture', 'cases', storyObj);
+      return;
+    }
+
+    if (dest) {
+      const extra = Object.fromEntries([...queryParams.entries(), ...hashParams.entries()]);
+      this.navigateTo(dest, sub || null, extra);
+      if (dest === 'graph' && nodeId) this.selectNodeById(nodeId);
+      return;
+    }
+
+    if (legacyTab === 'architecture' || comp) {
+      this.navigateTo('architecture', 'blueprint', { comp });
+    } else if (legacyTab === 'tour') {
+      if (phase || batch) this.tour.jumpTo(phase || 'nodes', Number(batch) || 1);
+      this.navigateTo('graph', 'tour');
+    } else if (legacyTab === 'graph' || nodeId || edgeId) {
+      this.navigateTo('graph', 'graph');
+    }
+
+    if (nodeId) {
+      this.selectNodeById(nodeId);
+    } else if (edgeId && this.worker) {
+      this._pendingEdgeLookupId = edgeId;
+      this.worker.postMessage({ type: 'search', query: edgeId, limit: 10 });
+    }
+  }
+
+  buildPermalink() {
+    if (this.activeDest !== 'graph' && !(this.activeDest === 'architecture' && this.activeSubtool === 'blueprint')) {
+      return window.location.href;
+    }
+    const params = new URLSearchParams();
+    if (this.workspaceTab === 'architecture') {
+      params.set('tab', 'architecture');
+      if (this.archView?.pinnedId) params.set('comp', this.archView.pinnedId);
+    } else if (this.workspaceTab === 'tour' && this.tour) {
+      params.set('tab', 'tour');
+      params.set('phase', this.tour.phase);
+      params.set('batch', String(this.tour.batchIndex + 1));
+    } else {
+      params.set('dest', 'graph');
+      if (this.selectedNodeSummary?.id) params.set('node', this.selectedNodeSummary.id);
+      else if (this.selectedEdgeId) params.set('edge', this.selectedEdgeId);
+    }
+    return `${window.location.origin}${window.location.pathname}#${params.toString()}`;
+  }
+
+  // =========================================================================
+  // Preserved 3D Sphere, Worker, Architecture Split & Inspector Lifecycle
+  // =========================================================================
 
   scheduleRendererResize() {
     if (!this.renderer || !this.webglReady) return;
@@ -277,7 +1018,7 @@ class KGExplorerApp {
   }
 
   setZenMode(enabled) {
-    const next = !!enabled;
+    const next = Boolean(enabled);
     if (this.zenMode === next) return;
     this.zenMode = next;
 
@@ -294,51 +1035,34 @@ class KGExplorerApp {
       };
       this.setPanelCollapsed('left', true);
       this.setPanelCollapsed('right', true);
-      if (archPane) archPane.classList.add('hidden');
-      if (archSplitter) archSplitter.classList.add('hidden');
-      if (tourPane) tourPane.classList.add('hidden');
-      if (this.els.zenRestoreBar) this.els.zenRestoreBar.classList.remove('hidden');
-      if (this.els.zenContextChip) {
-        if (this.workspaceTab === 'architecture' && this.archView?.pinnedId) {
-          const comp = this.archView.data?.components?.find((c) => c.id === this.archView.pinnedId);
-          this.els.zenContextChip.textContent = `Pinned: ${comp?.label || this.archView.pinnedId}`;
-          this.els.zenContextChip.classList.remove('hidden');
-        } else {
-          this.els.zenContextChip.classList.add('hidden');
-        }
-      }
-      this.announce('Full Globe mode enabled. All panels collapsed.');
+      archPane?.classList.add('hidden');
+      archSplitter?.classList.add('hidden');
+      tourPane?.classList.add('hidden');
+      this.els.zenRestoreBar?.classList.remove('hidden');
+      this.announce('Full Globe mode enabled.');
     } else {
       const prev = this._preZenPanels || { leftCollapsed: false, rightCollapsed: false };
       this.setPanelCollapsed('left', prev.leftCollapsed);
       this.setPanelCollapsed('right', prev.rightCollapsed);
       if (this.workspaceTab === 'architecture') {
-        if (archPane) archPane.classList.remove('hidden');
-        if (archSplitter) archSplitter.classList.remove('hidden');
-        if (this.archView.layoutPreset === 'globe') {
-          this.archView.layoutPreset = 'split';
-          for (const b of this.archView.els.presetBtns) {
-            const act = b.dataset.archLayout === 'split';
-            b.classList.toggle('active', act);
-            b.setAttribute('aria-pressed', String(act));
-          }
-        }
+        archPane?.classList.remove('hidden');
+        archSplitter?.classList.remove('hidden');
       }
-      if (this.workspaceTab === 'tour' && tourPane) tourPane.classList.remove('hidden');
-      if (this.els.zenRestoreBar) this.els.zenRestoreBar.classList.add('hidden');
+      if (this.workspaceTab === 'tour') tourPane?.classList.remove('hidden');
+      this.els.zenRestoreBar?.classList.add('hidden');
+      if (this.workspaceTab === 'architecture' && archPane?.classList.contains('layout-diagram')) {
+        document.getElementById('expand-side-graph')?.focus();
+      }
       this.announce('Panels restored.');
     }
-
-    if (this.els.btnZen) {
-      this.els.btnZen.setAttribute('aria-pressed', String(next));
-    }
+    this.els.btnZen?.setAttribute('aria-pressed', String(next));
     this.scheduleRendererResize();
   }
 
   resetLayout() {
     this.zenMode = false;
-    if (this.els.btnZen) this.els.btnZen.setAttribute('aria-pressed', 'false');
-    if (this.els.zenRestoreBar) this.els.zenRestoreBar.classList.add('hidden');
+    this.els.btnZen?.setAttribute('aria-pressed', 'false');
+    this.els.zenRestoreBar?.classList.add('hidden');
 
     const isMobile = window.matchMedia('(max-width: 1100px)').matches;
     if (isMobile) {
@@ -352,207 +1076,19 @@ class KGExplorerApp {
       this.setPanelCollapsed('right', false);
     }
 
-    const archPane = document.getElementById('arch-pane');
-    const archSplitter = document.getElementById('arch-splitter');
-    const tourPane = document.getElementById('tour-pane');
-    if (archPane) archPane.classList.toggle('hidden', this.workspaceTab !== 'architecture');
-    if (archSplitter) archSplitter.classList.toggle('hidden', this.workspaceTab !== 'architecture');
-    if (tourPane) tourPane.classList.toggle('hidden', this.workspaceTab !== 'tour');
-    if (this.workspaceTab === 'architecture') {
-      this.archView.resetLayout();
-    }
-
-    if (this.controls.tableMode && this.webglReady) {
-      this.controls.setTableMode(false);
-    }
-    if (this.renderer && this.webglReady) {
-      this.renderer.resetCamera();
-    }
+    document.getElementById('arch-pane')?.classList.toggle('hidden', this.workspaceTab !== 'architecture');
+    document.getElementById('arch-splitter')?.classList.toggle('hidden', this.workspaceTab !== 'architecture');
+    document.getElementById('tour-pane')?.classList.toggle('hidden', this.workspaceTab !== 'tour');
+    if (this.workspaceTab === 'architecture') this.archView.resetLayout();
+    if (this.controls.tableMode && this.webglReady) this.controls.setTableMode(false);
+    if (this.renderer && this.webglReady) this.renderer.resetCamera();
     this.scheduleRendererResize();
-    this.announce('Layout and camera reset to defaults.');
-  }
-
-  buildPermalink() {
-    const params = new URLSearchParams();
-    params.set('tab', this.workspaceTab);
-    if (this.workspaceTab === 'architecture' && this.archView?.pinnedId) {
-      params.set('comp', this.archView.pinnedId);
-    } else if (this.workspaceTab === 'tour' && this.tour) {
-      params.set('phase', this.tour.phase);
-      params.set('batch', String(this.tour.batchIndex + 1));
-    } else if (this.selectedNodeSummary?.id) {
-      params.set('node', this.selectedNodeSummary.id);
-    } else if (this.selectedEdgeId) {
-      params.set('edge', this.selectedEdgeId);
-    }
-    return `${window.location.origin}${window.location.pathname}#${params.toString()}`;
-  }
-
-  async copyTextWithFeedback(text, btnEl, successLabel = 'Copied ✓', announceMsg = 'Copied to clipboard.') {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    this.announce(announceMsg);
-    if (btnEl) {
-      const orig = btnEl.textContent;
-      btnEl.textContent = successLabel;
-      setTimeout(() => {
-        btnEl.textContent = orig;
-      }, 1600);
-    }
-  }
-
-  formatCitation(format, info = {}) {
-    const pid = info.paperId || 'unknown';
-    const meta = this.paperMetaById.get(pid) || {};
-    const linkMeta = this.manifest?.paper_links?.[pid] || {};
-    const title = info.title || meta.title || `Healthcare World Model Survey Paper ${pid}`;
-    const year = info.year || meta.year || 'n.d.';
-    const url = info.doiOrUrl || linkMeta.url || '';
-    const pageStr = info.page ? `Reviewed PDF p. ${info.page}` : '';
-    const snap = this.manifest?.snapshot_hash ? `KG Snapshot #${this.manifest.snapshot_hash}` : '';
-
-    if (format === 'apa') {
-      const parts = [`${title} (${year}).`];
-      const tag = [`Healthcare World Model KG Paper ${pid}`, pageStr].filter(Boolean).join(', ');
-      parts.push(`[${tag}].`);
-      if (url) parts.push(url);
-      return parts.join(' ');
-    }
-
-    const key = `hwm_${String(pid).replace(/[^A-Za-z0-9]/g, '')}_${String(year).replace(/[^0-9]/g, '') || 'nd'}`;
-    const noteParts = [`Healthcare World Model KG Paper ${pid}`, pageStr, snap].filter(Boolean);
-    const lines = [
-      `@article{${key},`,
-      `  title = {${title}},`,
-      `  year = {${year}},`,
-    ];
-    if (url) lines.push(`  url = {${url}},`);
-    lines.push(`  note = {${noteParts.join('; ')}}`);
-    lines.push('}');
-    return lines.join('\n');
-  }
-
-  copyCitation(format, info, btnEl) {
-    const text = this.formatCitation(format, info);
-    const label = format === 'apa' ? 'APA Copied ✓' : 'BibTeX Copied ✓';
-    this.copyTextWithFeedback(text, btnEl, label, `Copied ${format.toUpperCase()} citation for paper ${info.paperId || ''}.`);
-  }
-
-  restoreStateFromHash() {
-    const raw = (window.location.hash || '').replace(/^#/, '');
-    if (!raw) return;
-    const params = new URLSearchParams(raw);
-    const tab = params.get('tab');
-    const comp = params.get('comp');
-    const nodeId = params.get('node');
-    const edgeId = params.get('edge');
-    const phase = params.get('phase');
-    const batch = params.get('batch');
-
-    if (tab === 'architecture' || comp) {
-      this.setWorkspaceTab('architecture');
-      if (comp) this.archView.pinComponentWhenReady(comp);
-    } else if (tab === 'tour') {
-      if (phase || batch) this.tour.jumpTo(phase || 'nodes', Number(batch) || 1);
-      this.setWorkspaceTab('tour');
-    } else if (tab === 'graph') {
-      this.setWorkspaceTab('graph');
-    }
-
-    if (nodeId) {
-      this.selectNodeById(nodeId);
-    } else if (edgeId && this.worker) {
-      this._pendingEdgeLookupId = edgeId;
-      this.worker.postMessage({ type: 'search', query: edgeId, limit: 10 });
-    }
-  }
-
-  bindGlobalToolbar() {
-    if (this.els.btnTheme) {
-      this.els.btnTheme.addEventListener('click', () => {
-        this.applyTheme(this.theme === 'dark' ? 'light' : 'dark', true);
-      });
-    }
-    if (this.els.btnZen) {
-      this.els.btnZen.addEventListener('click', () => this.setZenMode(!this.zenMode));
-    }
-    if (this.els.btnZenExit) {
-      this.els.btnZenExit.addEventListener('click', () => this.setZenMode(false));
-    }
-    if (this.els.btnResetLayout) {
-      this.els.btnResetLayout.addEventListener('click', () => this.resetLayout());
-    }
-    if (this.els.btnZenReset) {
-      this.els.btnZenReset.addEventListener('click', () => this.resetLayout());
-    }
-    if (this.els.btnCopyPermalink) {
-      this.els.btnCopyPermalink.addEventListener('click', () => {
-        const url = this.buildPermalink();
-        this.copyTextWithFeedback(url, this.els.btnCopyPermalink, 'Link Copied ✓', 'Shareable link copied to clipboard.');
-      });
-    }
-    const inspPermalink = document.getElementById('btn-insp-permalink');
-    if (inspPermalink) {
-      inspPermalink.addEventListener('click', () => {
-        const url = this.buildPermalink();
-        this.copyTextWithFeedback(url, inspPermalink, 'Copied ✓', 'Shareable entity link copied to clipboard.');
-      });
-    }
-    window.addEventListener('hashchange', () => {
-      if (this.manifest) this.restoreStateFromHash();
-    });
-  }
-
-  bindWorkspaceTabs() {
-    const tabs = Array.from(document.querySelectorAll('[data-workspace-tab]'));
-    for (const btn of tabs) {
-      btn.addEventListener('click', () => this.setWorkspaceTab(btn.dataset.workspaceTab));
-    }
-    const backBtn = document.getElementById('btn-arch-back');
-    if (backBtn) {
-      backBtn.addEventListener('click', () => this.showArchEvidenceInspector());
-    }
-  }
-
-  showArchEvidenceInspector(restoreOverlay = true) {
-    this.explainReqSeq++;
-    this.inspector.setArchContext(null);
-    document.getElementById('inspector-header')?.classList.add('hidden');
-    document.getElementById('inspector-tabs')?.classList.add('hidden');
-    document.getElementById('inspector-body')?.classList.add('hidden');
-    document.getElementById('arch-inspector-bar')?.classList.add('hidden');
-    document.getElementById('btn-arch-back')?.classList.add('hidden');
-    document.getElementById('arch-inspector')?.classList.remove('hidden');
-    if (restoreOverlay && this.archView?.active) {
-      this.archView.applyCurrentOverlay();
-    }
-  }
-
-  showEntityInspectorInArch() {
-    if (this.workspaceTab !== 'architecture') return;
-    document.getElementById('arch-inspector')?.classList.add('hidden');
-    document.getElementById('arch-inspector-bar')?.classList.remove('hidden');
-    document.getElementById('btn-arch-back')?.classList.remove('hidden');
-    document.getElementById('inspector-header')?.classList.remove('hidden');
-    document.getElementById('inspector-tabs')?.classList.remove('hidden');
-    document.getElementById('inspector-body')?.classList.remove('hidden');
   }
 
   setWorkspaceTab(tab) {
-    if (this.workspaceTab === tab) return;
     if (this.zenMode) this.setZenMode(false);
-    if (this.workspaceTab === 'architecture') this.archView.close();
-    if (this.workspaceTab === 'tour') this.tour.close();
+    if (this.workspaceTab === 'architecture' && tab !== 'architecture') this.archView.close();
+    if (this.workspaceTab === 'tour' && tab !== 'tour') this.tour.close();
 
     this.workspaceTab = tab;
     document.getElementById('app')?.classList.toggle('mode-architecture', tab === 'architecture');
@@ -565,15 +1101,11 @@ class KGExplorerApp {
 
     const isMobile = window.matchMedia('(max-width: 1100px)').matches;
     if (tab === 'architecture') {
-      if (isMobile) {
-        this.setPanelCollapsed('left', true);
-        this.setPanelCollapsed('right', true);
-      } else {
-        this.setPanelCollapsed('left', true);
-        this.setPanelCollapsed('right', false);
-      }
+      this.setPanelCollapsed('left', true);
+      this.setPanelCollapsed('right', true);
       this.showArchEvidenceInspector();
       this.archView.open();
+      this.archView.setLayoutPreset('diagram');
     } else {
       if (isMobile) {
         this.setPanelCollapsed('left', true);
@@ -588,20 +1120,80 @@ class KGExplorerApp {
       document.getElementById('inspector-header')?.classList.remove('hidden');
       document.getElementById('inspector-tabs')?.classList.remove('hidden');
       document.getElementById('inspector-body')?.classList.remove('hidden');
-      if (tab === 'tour') {
-        this.tour.open();
-      }
+      if (tab === 'tour') this.tour.open();
     }
     this.scheduleRendererResize();
+  }
+
+  showArchEvidenceInspector(restoreOverlay = true) {
+    this.explainReqSeq++;
+    this.inspector.setArchContext(null);
+    document.getElementById('inspector-header')?.classList.add('hidden');
+    document.getElementById('inspector-tabs')?.classList.add('hidden');
+    document.getElementById('inspector-body')?.classList.add('hidden');
+    document.getElementById('arch-inspector-bar')?.classList.add('hidden');
+    document.getElementById('btn-arch-back')?.classList.add('hidden');
+    document.getElementById('arch-inspector')?.classList.remove('hidden');
+    if (restoreOverlay && this.archView?.active) this.archView.applyCurrentOverlay();
+  }
+
+  showEntityInspectorInArch() {
+    if (this.workspaceTab !== 'architecture') return;
+    document.getElementById('arch-inspector')?.classList.add('hidden');
+    document.getElementById('arch-inspector-bar')?.classList.remove('hidden');
+    document.getElementById('btn-arch-back')?.classList.remove('hidden');
+    document.getElementById('inspector-header')?.classList.remove('hidden');
+    document.getElementById('inspector-tabs')?.classList.remove('hidden');
+    document.getElementById('inspector-body')?.classList.remove('hidden');
+  }
+
+  formatCitation(format, info = {}) {
+    const pid = info.paperId || 'unknown';
+    const meta = this.paperMetaById.get(pid) || {};
+    const linkMeta = this.manifest?.paper_links?.[pid] || {};
+    const title = info.title || meta.title || `Healthcare World Model Survey Paper ${pid}`;
+    const year = info.year || meta.year || 'n.d.';
+    const url = info.doiOrUrl || paperSource(pid) || linkMeta.url || '';
+    const pageStr = info.page ? `Reviewed PDF p. ${info.page}` : '';
+    const snap = this.manifest?.snapshot_hash ? `KG Snapshot #${this.manifest.snapshot_hash}` : '';
+
+    if (format === 'apa') {
+      const parts = [`${title} (${year}).`, `[${[`AVA KG Paper ${pid}`, pageStr].filter(Boolean).join(', ')}].`];
+      if (url) parts.push(url);
+      return parts.join(' ');
+    }
+    const key = `ava_${String(pid).replace(/[^A-Za-z0-9]/g, '')}_${String(year).replace(/[^0-9]/g, '') || 'nd'}`;
+    return [
+      `@article{${key},`,
+      `  title = {${title}},`,
+      `  year = {${year}},`,
+      ...(url ? [`  url = {${url}},`] : []),
+      `  note = {${[`AVA KG Paper ${pid}`, pageStr, snap].filter(Boolean).join('; ')}}`,
+      '}',
+    ].join('\n');
+  }
+
+  copyCitation(format, info, btnEl) {
+    const text = this.formatCitation(format, info);
+    copyWithMorph(text, btnEl, {
+      copiedLabel: format === 'apa' ? 'APA Copied ✓' : 'BibTeX Copied ✓',
+      toastMessage: `Copied ${format.toUpperCase()} citation for paper ${info.paperId || ''}`,
+      onAnnounce: (m) => this.announce(m),
+    });
   }
 
   start() {
     if (window.location.protocol === 'file:') {
       this.showError(
         'Local HTTP Server Required',
-        'Please launch the viewer via Start_Viewer.bat (http://127.0.0.1:8765/) rather than opening index.html directly via file://.'
+        'Please serve this directory over HTTP (e.g., python -m http.server 8765) rather than opening index.html via file://.'
       );
       return;
+    }
+
+    // Collapse side panels initially on small mobile viewports so 3D graph is immediately visible
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      this.setPanelCollapsed('left', true);
     }
 
     const canvas = document.getElementById('sphere-canvas');
@@ -626,11 +1218,27 @@ class KGExplorerApp {
       this.controls.setTableMode(true, 'WebGL unavailable — showing searchable table fallback.');
     }
 
+    // Honor any initial deep link right away (even before worker finishes indexing!)
+    if (this.hasInitialDeepLink) {
+      this.restoreRouteFromLocation();
+    }
+
+    // Asynchronously warm Command Palette dynamic search index (211 papers, 16 claims, 23 equations)
+    Promise.all([
+      AVADataStore.getPapersCatalog(),
+      AVADataStore.getClaimsEvidence(),
+      AVADataStore.getFormulas(),
+    ])
+      .then(([catalog, claimsDoc, formulasDoc]) => {
+        this.cmdPalette.registerDynamicCatalog({ catalog, claimsDoc, formulasDoc });
+      })
+      .catch(() => { /* static commands remain available */ });
+
     this.initWorker();
   }
 
   initWorker() {
-    this.worker = new Worker('./js/graph-worker.js?v=academic3', { type: 'module' });
+    this.worker = new Worker('./js/graph-worker.js?v=ava20', { type: 'module' });
     this.worker.onmessage = (ev) => this.handleWorkerMessage(ev.data);
     this.worker.onerror = (err) => {
       this.showError('Graph Worker Error', err.message || 'Failed to start graph indexing worker.');
@@ -642,7 +1250,7 @@ class KGExplorerApp {
     if (msg.type === 'progress') {
       this.els.stateProgress.style.width = `${msg.pct}%`;
       this.els.stateMsg.textContent = msg.message;
-      this.els.loadingPill.textContent = `${msg.pct}% · ${msg.message}`;
+      this.updateIslandStatus(`${msg.pct}% · ${msg.message}`, true);
       return;
     }
 
@@ -653,10 +1261,7 @@ class KGExplorerApp {
 
     if (msg.type === 'ready') {
       this.manifest = msg.manifest;
-      this.paperMetaById = new Map();
-      for (const p of msg.facets?.papers || []) {
-        this.paperMetaById.set(p.id, p);
-      }
+      this.paperMetaById = new Map((msg.facets?.papers || []).map((p) => [p.id, p]));
       this.inspector.setManifest(this.manifest);
       this.controls.populateFacets(msg.facets, this.manifest);
       this.archView.setManifest(this.manifest);
@@ -671,10 +1276,21 @@ class KGExplorerApp {
       const snapDate = (this.manifest.snapshot_time_utc || '').replace('T', ' ').replace('Z', ' UTC');
       this.els.snapshotMeta.textContent = `#${(this.manifest.snapshot_hash || '').slice(0, 12)}`;
       this.els.snapshotMeta.title = `Snapshot ${snapDate} · #${this.manifest.snapshot_hash}`;
-      this.els.headerCounts.textContent =
-        `${this.manifest.counts.paper_versions} papers · ${msg.totalNodes.toLocaleString()} nodes · ${msg.totalEdges.toLocaleString()} edges`;
-      this.els.loadingPill.textContent = 'Ready';
-      this.els.loadingPill.className = 'status-pill status-ready';
+      const paperLink=(text,subset)=>{
+        const a=document.createElement('a');
+        a.textContent=text;
+        a.href='#dest=evidence&sub=papers&subset='+subset;
+        a.style.color='inherit';
+        a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();this.navigateTo('evidence','papers',{subset})};
+        return a;
+      };
+      this.els.headerCounts.replaceChildren(paperLink('211 papers','all'),' · ',paperLink('95 graded','assessed'),` · ${msg.totalNodes.toLocaleString()} nodes · ${msg.totalEdges.toLocaleString()} edges`);
+
+      if (this.activeDest === 'graph') {
+        this.updateIslandStatus('KG Ready · 95 analyzed / 211 papers', false);
+      } else {
+        this.els.instrumentIsland?.classList.remove('is-loading');
+      }
 
       if (this.webglReady) {
         this.renderer.setGraphData(msg.positions, msg.colors, msg.sizes);
@@ -682,29 +1298,29 @@ class KGExplorerApp {
 
       this.els.overlay.classList.add('hidden');
       this.applyFilters(this.controls.getFilterState());
-      this.restoreStateFromHash();
+
+      if (this.hasInitialDeepLink) {
+        this.restoreRouteFromLocation();
+      } else {
+        // Default clean entry: leave the full sphere unselected
+        if (window.matchMedia('(max-width: 1100px)').matches) {
+          this.setPanelCollapsed('left', true);
+          this.setPanelCollapsed('right', true);
+        }
+      }
       return;
     }
 
     if (msg.type === 'filtered') {
       this.els.visibleCounts.textContent =
-        `Visible: ${msg.visibleNodes.toLocaleString()} / ${msg.totalNodes.toLocaleString()} nodes · ${msg.visibleEdges.toLocaleString()} / ${msg.totalEdges.toLocaleString()} edges`;
-
+        `${msg.visibleNodes.toLocaleString()} / ${msg.totalNodes.toLocaleString()} nodes in view · ${msg.visibleEdges.toLocaleString()} / ${msg.totalEdges.toLocaleString()} edges drawn`;
       if (this.webglReady) {
         if (msg.positions) this.renderer.updatePositions(msg.positions);
         this.renderer.updateVisibilityAndEdges(msg.nodeVis, msg.edgePositions, msg.edgeColors, msg.edgeIndices);
       }
-
-      // Show explicit empty state overlay if filters match 0 nodes
-      if (msg.visibleNodes === 0) {
-        this.showEmptyFilterState();
-      } else if (!this.els.overlay.classList.contains('hidden')) {
-        this.els.overlay.classList.add('hidden');
-      }
-
-      if (this.controls.tableMode) {
-        this.controls.requestTablePage();
-      }
+      if (msg.visibleNodes === 0) this.showEmptyFilterState();
+      else if (!this.els.overlay.classList.contains('hidden')) this.els.overlay.classList.add('hidden');
+      if (this.controls.tableMode) this.controls.requestTablePage();
       return;
     }
 
@@ -765,9 +1381,7 @@ class KGExplorerApp {
       this.controls.renderPathResult(msg.result);
       if (msg.result.found) {
         this.activePathNodes = msg.result.nodeIndices || [];
-        if (this.webglReady) {
-          this.renderer.setSelectionHighlight(this.selectedIdx, [], this.activePathNodes);
-        }
+        if (this.webglReady) this.renderer.setSelectionHighlight(this.selectedIdx, [], this.activePathNodes);
       }
       return;
     }
@@ -778,12 +1392,12 @@ class KGExplorerApp {
     }
 
     if (msg.type === 'subgraphExport') {
-      this.downloadJson(msg.data, `hwm-kg-subgraph-${this.manifest?.snapshot_hash || 'export'}.json`);
+      this.downloadJson(msg.data, `ava-kg-subgraph-${this.manifest?.snapshot_hash || 'export'}.json`);
       return;
     }
 
     if (msg.type === 'cacheCleared') {
-      this.els.loadingPill.textContent = msg.ok ? 'Cache cleared (reload to rebuild)' : 'Cache clear failed';
+      this.updateIslandStatus(msg.ok ? 'Worker cache cleared' : 'Cache clear failed', false);
       return;
     }
 
@@ -791,22 +1405,18 @@ class KGExplorerApp {
       this.tour.handleBatchResponse(msg);
       return;
     }
-
     if (msg.type === 'fullCoverageStats') {
       this.tour.handleFullStats(msg);
       return;
     }
-
     if (msg.type === 'allCoverageGeometry') {
       this.tour.handleAllCoverageGeometry(msg);
       return;
     }
-
     if (msg.type === 'architectureResolved') {
       this.archView.handleResolvedComponent(msg);
       return;
     }
-
     if (msg.type === 'entityComponentExplanation') {
       if (msg.requestId !== this.explainReqSeq) return;
       const exp = msg.explanation;
@@ -836,7 +1446,6 @@ class KGExplorerApp {
       }
       return;
     }
-
     if (msg.type === 'overlayGeometry') {
       if (msg.requestId === this.overlayReqCounter && this.webglReady) {
         this.renderer.setOverlay({
@@ -849,7 +1458,6 @@ class KGExplorerApp {
           this.renderer.focusOnPositions(msg.nodePositions);
         }
       }
-      return;
     }
   }
 
@@ -900,51 +1508,45 @@ class KGExplorerApp {
   }
 
   selectNode(idx, focus = false) {
-    if (this.workspaceTab === 'architecture') {
-      this.showEntityInspectorInArch();
+    if (this.workspaceTab === 'architecture') this.showEntityInspectorInArch();
+    if (!this.contextDrawerOpen && window.matchMedia('(max-width: 1100px)').matches) {
+      this.setPanelCollapsed('left', true);
+      this.setPanelCollapsed('right', false);
     }
-    if (window.matchMedia('(max-width: 1100px)').matches) {
-      document.getElementById('left-panel').classList.add('collapsed');
-      document.getElementById('btn-toggle-left').setAttribute('aria-expanded', 'false');
-      document.getElementById('right-panel').classList.remove('collapsed');
-      document.getElementById('btn-toggle-right').setAttribute('aria-expanded', 'true');
-    }
-
     this._focusPending = focus;
     this.selectedIdx = idx;
-    this.worker.postMessage({ type: 'getNode', idx, requestId: ++this.reqCounter });
+    if (this.worker) {
+      this.worker.postMessage({ type: 'getNode', idx, requestId: ++this.reqCounter });
+    }
     if (this.controls.viewMode === 'neighborhood' || this.controls.viewMode === 'paper') {
       this.applyFilters(this.controls.getFilterState());
     }
   }
 
   selectNodeById(id) {
-    if (this.workspaceTab === 'architecture') {
-      this.showEntityInspectorInArch();
-    }
+    if (this.workspaceTab === 'architecture') this.showEntityInspectorInArch();
     this._focusPending = true;
-    this.worker.postMessage({ type: 'getNode', id, requestId: ++this.reqCounter });
+    if (this.worker) {
+      this.worker.postMessage({ type: 'getNode', id, requestId: ++this.reqCounter });
+    }
   }
 
   selectEdge(edgeIdx, highlightOverlay = false) {
-    if (this.workspaceTab === 'architecture') {
-      this.showEntityInspectorInArch();
+    if (this.workspaceTab === 'architecture') this.showEntityInspectorInArch();
+    if (!this.contextDrawerOpen && window.matchMedia('(max-width: 1100px)').matches) {
+      this.setPanelCollapsed('left', true);
+      this.setPanelCollapsed('right', false);
     }
-    if (window.matchMedia('(max-width: 1100px)').matches) {
-      document.getElementById('left-panel').classList.add('collapsed');
-      document.getElementById('btn-toggle-left').setAttribute('aria-expanded', 'false');
-      document.getElementById('right-panel').classList.remove('collapsed');
-      document.getElementById('btn-toggle-right').setAttribute('aria-expanded', 'true');
-    }
-
-    this.worker.postMessage({ type: 'getEdge', edgeIdx, requestId: ++this.reqCounter });
-    if (highlightOverlay && this.worker && this.workspaceTab === 'graph') {
-      this.worker.postMessage({
-        type: 'getOverlayGeometry',
-        edgeIdx,
-        kind: 'focus',
-        requestId: ++this.overlayReqCounter,
-      });
+    if (this.worker) {
+      this.worker.postMessage({ type: 'getEdge', edgeIdx, requestId: ++this.reqCounter });
+      if (highlightOverlay && this.workspaceTab === 'graph') {
+        this.worker.postMessage({
+          type: 'getOverlayGeometry',
+          edgeIdx,
+          kind: 'focus',
+          requestId: ++this.overlayReqCounter,
+        });
+      }
     }
   }
 
@@ -960,9 +1562,7 @@ class KGExplorerApp {
       this.renderer.setSelectionHighlight(-1, [], []);
       if (this.workspaceTab === 'graph') this.renderer.clearOverlay();
     }
-    if (this.controls.viewMode === 'neighborhood') {
-      this.controls.setViewMode('full');
-    }
+    if (this.controls.viewMode === 'neighborhood') this.controls.setViewMode('full');
   }
 
   positionLabels(hIdx, hPos, sIdx, sPos) {
@@ -986,6 +1586,7 @@ class KGExplorerApp {
   }
 
   showEmptyFilterState() {
+    this.els.overlay.classList.remove('is-nonblocking');
     this.els.spinner.classList.add('hidden');
     this.els.stateTitle.textContent = 'No Entities Match Current Filters';
     this.els.stateMsg.textContent = 'Adjust or reset your active filters in the left panel to show nodes on the sphere.';
@@ -996,6 +1597,7 @@ class KGExplorerApp {
     resetBtn.textContent = 'Reset All Filters';
     resetBtn.addEventListener('click', () => {
       this.els.overlay.classList.add('hidden');
+      this.els.overlay.classList.add('is-nonblocking');
       this.controls.resetFilters();
     });
     this.els.stateActions.appendChild(resetBtn);
@@ -1004,12 +1606,12 @@ class KGExplorerApp {
   }
 
   showError(title, message) {
+    this.els.overlay.classList.remove('is-nonblocking');
     this.els.spinner.classList.add('hidden');
     this.els.stateProgress.parentElement.classList.add('hidden');
     this.els.stateTitle.textContent = title;
     this.els.stateMsg.textContent = message;
-    this.els.loadingPill.textContent = 'Error';
-    this.els.loadingPill.className = 'status-pill status-error';
+    this.updateIslandStatus('Error loading snapshot', false);
     this.els.overlay.classList.remove('hidden');
   }
 
@@ -1019,7 +1621,7 @@ class KGExplorerApp {
     if (!url) return;
     const a = document.createElement('a');
     a.href = url;
-    a.download = `hwm-kg-sphere-${this.manifest?.snapshot_hash || 'view'}.png`;
+    a.download = `ava-kg-sphere-${this.manifest?.snapshot_hash || 'view'}.png`;
     a.click();
   }
 
@@ -1034,5 +1636,5 @@ class KGExplorerApp {
   }
 }
 
-const app = new KGExplorerApp();
+const app = new AVAObservatoryApp();
 app.start();

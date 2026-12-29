@@ -1,0 +1,222 @@
+{
+ "schema_version": "1.0.0",
+ "dataset_version": "2.0.0",
+ "source_file": "trajectory_200.csv",
+ "source_sha256": "b26e6c52bdfce81e99cf434dae139ee9063fe5ec4c7668f28d32172611304c0d",
+ "generated_by": "MathComparison/build_web_data.py (rebuilds seeds 8100-8199 from AVA-v10 sims, appends verified seeds 8200-8299)",
+ "rows": 600,
+ "unique_seed_method_rows": 600,
+ "fits": 200,
+ "methods": [
+  "pointwise",
+  "simultaneous",
+  "direct"
+ ],
+ "design": {
+  "simulator": "forced pendulum, random-feature model",
+  "training_transitions": 400,
+  "calibration_paths": 300,
+  "test_paths_per_fit": 600,
+  "horizon_grid_max": 40,
+  "tolerance": 0.25,
+  "alpha": 0.1,
+  "simultaneous_rank": 271,
+  "simultaneous_scale": "s_h = h",
+  "direct_rule": "h = T_(k) - 1 with k = floor((n+1) alpha) = 30 for n = 300; T_i = first step whose error exceeds 0.25, or 41 if none",
+  "pointwise_rule": "empirical h* (90th percentile held-out error at every step up to h within tolerance)",
+  "shared_test_paths": "The three methods share the same 600 test paths within a seed; they are not three independent samples."
+ },
+ "metric_definitions": {
+  "paths_with_violation": "test paths with at least one error above 0.25 within the accepted prefix; an empty prefix counts as zero violations (abstention reported separately as empty_fits)",
+  "path_violation_rate": "sum of violating paths / (600 x number of fits); marginal over calibration and test paths",
+  "step_violation_rate": "sum of step_violations / sum of answered_steps; undefined (null) when no step was answered",
+  "fit_level_rate_t95": "approximate 95 percent t interval over the 100 fit-level rates (df = 99), accounting for shared calibration within a fit"
+ },
+ "interpretation": [
+  "The simultaneous and direct guarantees are marginal under exchangeability of calibration and new trajectories; they give no conditional guarantee for a selected patient or a fixed calibration set.",
+  "The direct rule supplies a stopping horizon only. Retain the linear envelope when calibrated error magnitudes are needed.",
+  "Longer accepted prefixes expose more steps, so the direct and pointwise rules observe more violations than the shorter simultaneous rule on identical predictions.",
+  "A positive horizon requires applicable calibration evidence or a justified transfer argument; synthetic results are not estimates of clinical reliability."
+ ],
+ "cohorts": {
+  "original": {
+   "cohort": "original",
+   "seeds": [
+    8100,
+    8199
+   ],
+   "n_fits": 100,
+   "follow_up_pending_integration": false,
+   "status": "Seeds 8100-8199 as reported in the AVA-v10 results section (pointwise and simultaneous). The direct rule on these seeds is a post hoc follow-up comparison pending manuscript integration.",
+   "methods": {
+    "pointwise": {
+     "n_fits": 100,
+     "test_paths_per_fit": 600,
+     "test_paths_total": 60000,
+     "median_steps": 10,
+     "min_steps": 7,
+     "max_steps": 40,
+     "empty_fits": 0,
+     "paths_with_violation": 5649,
+     "path_violation_rate": 0.09415,
+     "fit_level_mean_rate": 0.09415,
+     "fit_level_rate_t95": [
+      0.089914,
+      0.098386
+     ],
+     "step_violations": 21320,
+     "answered_steps": 633600,
+     "step_violation_rate": 0.033649,
+     "fits_above_10pct_violations": 34,
+     "follow_up_pending_integration": false
+    },
+    "simultaneous": {
+     "n_fits": 100,
+     "test_paths_per_fit": 600,
+     "test_paths_total": 60000,
+     "median_steps": 1,
+     "min_steps": 0,
+     "max_steps": 14,
+     "empty_fits": 21,
+     "paths_with_violation": 849,
+     "path_violation_rate": 0.01415,
+     "fit_level_mean_rate": 0.01415,
+     "fit_level_rate_t95": [
+      0.009403,
+      0.018897
+     ],
+     "step_violations": 2310,
+     "answered_steps": 207600,
+     "step_violation_rate": 0.011127,
+     "fits_above_10pct_violations": 0,
+     "follow_up_pending_integration": false
+    },
+    "direct": {
+     "n_fits": 100,
+     "test_paths_per_fit": 600,
+     "test_paths_total": 60000,
+     "median_steps": 10,
+     "min_steps": 7,
+     "max_steps": 40,
+     "empty_fits": 0,
+     "paths_with_violation": 5382,
+     "path_violation_rate": 0.0897,
+     "fit_level_mean_rate": 0.0897,
+     "fit_level_rate_t95": [
+      0.085814,
+      0.093586
+     ],
+     "step_violations": 19182,
+     "answered_steps": 612600,
+     "step_violation_rate": 0.031312,
+     "fits_above_10pct_violations": 27,
+     "follow_up_pending_integration": true
+    }
+   },
+   "paired_direct_vs_simultaneous": {
+    "direct_greater": 100,
+    "tied": 0,
+    "direct_smaller": 0,
+    "median_gain_steps": 7
+   },
+   "paired_direct_vs_pointwise": {
+    "direct_greater": 0,
+    "tied": 71,
+    "direct_smaller": 29
+   }
+  },
+  "confirmation": {
+   "cohort": "confirmation",
+   "seeds": [
+    8200,
+    8299
+   ],
+   "n_fits": 100,
+   "follow_up_pending_integration": true,
+   "status": "Fresh-seed confirmation run reported in MathComparison/Confirmation.md; follow-up pending manuscript integration.",
+   "methods": {
+    "pointwise": {
+     "n_fits": 100,
+     "test_paths_per_fit": 600,
+     "test_paths_total": 60000,
+     "median_steps": 10,
+     "min_steps": 7,
+     "max_steps": 27,
+     "empty_fits": 0,
+     "paths_with_violation": 5776,
+     "path_violation_rate": 0.096267,
+     "fit_level_mean_rate": 0.096267,
+     "fit_level_rate_t95": [
+      0.091668,
+      0.100865
+     ],
+     "step_violations": 21075,
+     "answered_steps": 631200,
+     "step_violation_rate": 0.033389,
+     "fits_above_10pct_violations": 40,
+     "follow_up_pending_integration": true
+    },
+    "simultaneous": {
+     "n_fits": 100,
+     "test_paths_per_fit": 600,
+     "test_paths_total": 60000,
+     "median_steps": 1.5,
+     "min_steps": 0,
+     "max_steps": 13,
+     "empty_fits": 20,
+     "paths_with_violation": 826,
+     "path_violation_rate": 0.013767,
+     "fit_level_mean_rate": 0.013767,
+     "fit_level_rate_t95": [
+      0.008898,
+      0.018635
+     ],
+     "step_violations": 2122,
+     "answered_steps": 201600,
+     "step_violation_rate": 0.010526,
+     "fits_above_10pct_violations": 0,
+     "follow_up_pending_integration": true
+    },
+    "direct": {
+     "n_fits": 100,
+     "test_paths_per_fit": 600,
+     "test_paths_total": 60000,
+     "median_steps": 10,
+     "min_steps": 7,
+     "max_steps": 25,
+     "empty_fits": 0,
+     "paths_with_violation": 5500,
+     "path_violation_rate": 0.091667,
+     "fit_level_mean_rate": 0.091667,
+     "fit_level_rate_t95": [
+      0.086571,
+      0.096762
+     ],
+     "step_violations": 19440,
+     "answered_steps": 613200,
+     "step_violation_rate": 0.031703,
+     "fits_above_10pct_violations": 35,
+     "follow_up_pending_integration": true
+    }
+   },
+   "paired_direct_vs_simultaneous": {
+    "direct_greater": 100,
+    "tied": 0,
+    "direct_smaller": 0,
+    "median_gain_steps": 7
+   },
+   "paired_direct_vs_pointwise": {
+    "direct_greater": 0,
+    "tied": 73,
+    "direct_smaller": 27
+   }
+  }
+ },
+ "legacy_check": {
+  "legacy_bundle": "website-data.zip/trajectory.csv",
+  "legacy_rows": 200,
+  "reproduced_exactly_in_trajectory_200": true,
+  "note": "The legacy two-rule file is retained only as provenance. It is not concatenated onto trajectory_200.csv."
+ },
+ "direct_greater_than_simultaneous_fits": "200/200"
+}

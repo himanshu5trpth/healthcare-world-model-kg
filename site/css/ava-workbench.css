@@ -1,0 +1,1785 @@
+/* ==========================================================================
+ * AVA Research Companion Workbench — Precision Epistemic Observatory Styles
+ * Companion to: Answerability, Validity, and Authority for World Models That Advise
+ *
+ * Principles:
+ * - Browser-synced light/dark themes (`prefers-color-scheme`) + manual override
+ * - WCAG 2.1 AA contrast (>= 4.5:1) across every foreground/surface pair
+ * - Optical serif display + clean grotesque UI + tabular monospace numbers
+ * - Transform/opacity motion with instant `:active` press & reduced-motion gate
+ * - Full desktop (1440px+), tablet (768px-1024px), and mobile (360px+) responsiveness
+ * ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  --obs-bg: #F6F4EE;
+  --obs-surface-1: #FCFBF8;
+  --obs-surface-2: #FFFFFF;
+  --obs-surface-3: #EFECE3;
+  --obs-border: #D6D1C4;
+  --obs-border-strong: #B3AC9B;
+  --obs-ink: #151C26;
+  --obs-ink-secondary: #435062;
+  --obs-ink-muted: #5C6B7E;
+  --obs-accent: #1E4D8C;
+  --obs-accent-strong: #153869;
+  --obs-accent-soft: #E8EFF9;
+  --obs-signal: #B5411C;
+  --obs-signal-soft: #FCEEE9;
+  --obs-ok: #1D6335;
+  --obs-ok-soft: #EAF6EE;
+  --obs-warn: #785206;
+  --obs-warn-soft: #FEF6E2;
+  --obs-err: #962520;
+  --obs-err-soft: #FCECEB;
+  --obs-spotlight: rgba(30, 77, 140, 0.065);
+  --obs-glass: rgba(252, 251, 248, 0.88);
+  --obs-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --obs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-sans: "Avenir Next", "Source Sans 3", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+
+html, body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.app-shell {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: clip;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 130ms;
+}
+
+/* Prevent footer legend chips from clipping behind right camera buttons */
+.bottom-bar {
+  gap: 10px;
+}
+.legend-strip {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  flex-wrap: nowrap !important;
+  scrollbar-width: none;
+}
+.legend-strip::-webkit-scrollbar {
+  display: none;
+}
+.bottom-right {
+  flex: 0 0 auto !important;
+}
+
+/* Dedicated Graph & Blueprint Sub-Toolbar above 3D Canvas */
+.graph-subtoolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--obs-surface-1);
+  border-bottom: 1px solid var(--obs-border);
+  flex-wrap: wrap;
+}
+.graph-subtoolbar .workspace-tabs {
+  border-bottom: none;
+  padding: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.graph-subtoolbar .workspace-tabs::-webkit-scrollbar {
+  display: none;
+}
+.graph-subtoolbar .workspace-tabs .tab-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.graph-quick-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.graph-quick-controls .top-search {
+  width: 205px;
+  max-width: 100%;
+}
+.graph-quick-controls .top-search input {
+  height: 28px;
+  font-size: 12px;
+}
+
+/* Override legacy micro-font floors to >= 12px for high-DPI legibility */
+.hint-note,
+.tour-ledger-strip,
+.tour-progress-text,
+.tour-batch-summary,
+.visible-counts,
+.inspector-subtitle {
+  font-size: 12px !important;
+}
+.section-title {
+  font-size: 12.5px !important;
+}
+.arch-layout-presets {
+  padding: 4px !important;
+  gap: 3px !important;
+}
+
+[data-theme="dark"] {
+  --obs-bg: #0B101B;
+  --obs-surface-1: #101827;
+  --obs-surface-2: #162136;
+  --obs-surface-3: #1D2B45;
+  --obs-border: #273754;
+  --obs-border-strong: #3E557E;
+  --obs-ink: #EEF2F8;
+  --obs-ink-secondary: #AFC0D8;
+  --obs-ink-muted: #8CA1BF;
+  --obs-accent: #74B6FF;
+  --obs-accent-strong: #A3CFFF;
+  --obs-accent-soft: rgba(116, 182, 255, 0.16);
+  --obs-signal: #F4905B;
+  --obs-signal-soft: rgba(244, 144, 91, 0.16);
+  --obs-ok: #6EE7A0;
+  --obs-ok-soft: rgba(52, 211, 153, 0.14);
+  --obs-warn: #FCD37D;
+  --obs-warn-soft: rgba(245, 158, 11, 0.16);
+  --obs-err: #FCA5A5;
+  --obs-err-soft: rgba(248, 113, 113, 0.16);
+  --obs-spotlight: rgba(116, 182, 255, 0.085);
+  --obs-glass: rgba(16, 24, 39, 0.88);
+}
+
+/* Custom Selection, Scrollbars & Focus Rings */
+::selection {
+  background: var(--obs-accent-soft);
+  color: var(--obs-ink);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--obs-border-strong) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--obs-accent);
+  outline-offset: 2px;
+}
+
+/* Skip Link for Keyboard Accessibility */
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 12px;
+  z-index: 9999;
+  background: var(--obs-surface-2);
+  color: var(--obs-ink);
+  border: 2px solid var(--obs-accent);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: top 140ms var(--obs-ease-out);
+}
+.skip-link:focus {
+  top: 10px;
+}
+
+/* Instant tactile pointer-down response (`apple-design`) */
+.btn,
+.dest-nav-btn,
+.tool-index-btn,
+.case-acc-card,
+.seg-btn {
+  transition:
+    transform 80ms ease-out,
+    background-color 160ms var(--obs-ease-out),
+    border-color 160ms var(--obs-ease-out),
+    color 160ms var(--obs-ease-out),
+    box-shadow 160ms var(--obs-ease-out);
+}
+
+.btn:active:not(:disabled),
+.dest-nav-btn:active:not(:disabled),
+.tool-index-btn:active:not(:disabled),
+.seg-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn.is-copied {
+  background: var(--obs-ok-soft) !important;
+  border-color: var(--obs-ok) !important;
+  color: var(--obs-ok) !important;
+}
+
+/* ==========================================================================
+ * Top Observatory Header & 7-Destination Primary Navigation
+ * ========================================================================== */
+
+.ava-header {
+  display: flex;
+  flex-direction: column;
+  background: var(--obs-surface-1);
+  border-bottom: 1px solid var(--obs-border);
+  z-index: 45;
+  flex: 0 0 auto;
+}
+
+.ava-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 50px;
+  padding: 6px 14px;
+}
+
+.ava-brand-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ava-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--obs-accent);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  flex: 0 0 auto;
+}
+[data-theme="dark"] .ava-brand-mark {
+  color: #0B101B;
+}
+
+.ava-brand-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ava-paper-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+  color: var(--obs-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ava-paper-sub {
+  font-size: 12px;
+  color: var(--obs-ink-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dynamic Instrument Island Status Pill */
+.ava-instrument-island {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border);
+  font-size: 12px;
+  color: var(--obs-ink-secondary);
+  box-shadow: var(--shadow-sm);
+  flex: 0 1 280px;
+  max-width: 280px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: max-width 260ms var(--obs-ease-spring), background-color 200ms ease;
+}
+.ava-instrument-island #loading-pill {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1320px) {
+  .ava-instrument-island {
+    display: none;
+  }
+}
+
+.island-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--obs-ok);
+  flex: 0 0 auto;
+}
+.ava-instrument-island.is-loading .island-pulse {
+  background: var(--obs-signal);
+}
+
+/* Header Right Controls */
+.ava-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.cmdk-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border);
+  color: var(--obs-ink-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.cmdk-trigger-btn:hover {
+  border-color: var(--obs-accent);
+  color: var(--obs-ink);
+}
+.cmdk-kbd {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--obs-surface-3);
+  border: 1px solid var(--obs-border);
+  color: var(--obs-ink);
+}
+
+.theme-seg-control {
+  display: inline-flex;
+  align-items: center;
+  background: var(--obs-surface-3);
+  border: 1px solid var(--obs-border);
+  border-radius: 6px;
+  padding: 4px;
+  gap: 2px;
+}
+
+.theme-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--obs-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.theme-seg-btn.active {
+  background: var(--obs-surface-2);
+  color: var(--obs-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* 7-Destination Navigation Bar */
+.ava-dest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--obs-surface-2);
+  border-top: 1px solid var(--obs-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ava-dest-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.ava-dest-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dest-nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  color: var(--obs-ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.dest-nav-btn:hover {
+  color: var(--obs-ink);
+  background: var(--obs-surface-1);
+}
+.dest-nav-btn.active {
+  color: var(--obs-accent);
+  border-bottom-color: var(--obs-accent);
+}
+.dest-count-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--obs-surface-3);
+  color: var(--obs-ink-secondary);
+}
+.dest-nav-btn.active .dest-count-chip {
+  background: var(--obs-accent-soft);
+  color: var(--obs-accent);
+}
+
+.dest-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 4px 0;
+}
+
+/* ==========================================================================
+ * Graph-First Workbench Breadth Dock (Mini-Architecture + Case & Tool Launch)
+ * ========================================================================== */
+
+.graph-breadth-card {
+  margin: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.graph-breadth-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.graph-breadth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--obs-ink);
+}
+
+/* Live Interactive Mini-Architecture Schematic */
+.mini-arch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mini-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--obs-surface-1);
+  border: 1px solid var(--obs-border);
+}
+
+.mini-stage-hdr {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--obs-ink-secondary);
+}
+
+.mini-mod-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-2);
+  color: var(--obs-ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.mini-mod-pill:hover,
+.mini-mod-pill.is-pinned {
+  border-color: var(--obs-accent);
+  background: var(--obs-accent-soft);
+  color: var(--obs-accent);
+}
+.mini-mod-pill.is-gap {
+  border-color: var(--obs-signal);
+}
+.mini-mod-stat {
+  font-size: 11.5px;
+  color: var(--obs-ink-muted);
+}
+
+/* Inside narrow Right Dock, render 5 cases as a clean 2-col grid so zero labels truncate */
+#dock-cases-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+#dock-cases-strip .case-acc-card:last-child {
+  grid-column: span 2;
+}
+#dock-cases-strip .case-acc-desc {
+  display: block;
+}
+.case-accordion-strip {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.case-acc-card {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+  color: var(--obs-ink);
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  transition: flex-grow 320ms var(--obs-ease-spring), background-color 160ms ease, border-color 160ms ease;
+}
+.case-acc-card:hover,
+.case-acc-card:focus-visible,
+.case-acc-card.is-expanded {
+  flex-grow: 2.3;
+  background: var(--obs-surface-2);
+  border-color: var(--obs-accent);
+}
+.case-acc-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--obs-signal);
+  text-transform: uppercase;
+}
+.case-acc-name {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.case-acc-desc {
+  display: none;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--obs-ink-secondary);
+}
+.case-acc-card:hover .case-acc-desc,
+.case-acc-card:focus-visible .case-acc-desc,
+.case-acc-card.is-expanded .case-acc-desc {
+  display: block;
+}
+
+/* Compact 10-Tools Matrix Pills on Graph Dock */
+.dock-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.dock-tool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+  color: var(--obs-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+.dock-tool-btn:hover {
+  border-color: var(--obs-accent);
+  background: var(--obs-accent-soft);
+}
+.dock-tool-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--obs-ink-muted);
+}
+
+/* ==========================================================================
+ * Reclaimed Full-Viewport Destination Surfaces (Non-Graph Views)
+ * ========================================================================== */
+
+.ava-destination-host {
+  position: relative;
+  z-index: 12;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  background: var(--obs-bg);
+  overflow: hidden;
+}
+
+/* Destination Sub-Tool Index Bar (Accessible visible index of tools inside each view) */
+.dest-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 18px;
+  background: var(--obs-surface-1);
+  border-bottom: 1px solid var(--obs-border);
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.tool-index-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tool-index-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-2);
+  color: var(--obs-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tool-index-btn:hover {
+  border-color: var(--obs-border-strong);
+  color: var(--obs-ink);
+}
+.tool-index-btn.active {
+  background: var(--obs-accent);
+  border-color: var(--obs-accent);
+  color: #FFFFFF;
+}
+[data-theme="dark"] .tool-index-btn.active {
+  color: #0B101B;
+}
+
+.dest-scroll-canvas {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 24px 48px;
+}
+
+.ava-container {
+  max-width: 1380px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Editorial Section Header */
+.ava-sec-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--obs-border);
+  flex-wrap: wrap;
+}
+
+.ava-sec-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--obs-signal);
+  margin-bottom: 4px;
+}
+
+.ava-sec-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--obs-ink);
+  text-wrap: balance;
+}
+
+.ava-sec-lead {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--obs-ink-secondary);
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+ * Spotlight Cards, Epistemic Badges & Locate-in-Graph Controls
+ * ========================================================================== */
+
+.ava-card {
+  position: relative;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border);
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ava-spotlight-card {
+  overflow: hidden;
+}
+.ava-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    360px circle at var(--mx, -999px) var(--my, -999px),
+    var(--obs-spotlight),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.ava-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.ep-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.ep-badge-observed {
+  background: var(--obs-ok-soft);
+  border-color: var(--obs-ok);
+  color: var(--obs-ok);
+}
+.ep-badge-sim {
+  background: var(--obs-accent-soft);
+  border-color: var(--obs-accent);
+  color: var(--obs-accent);
+}
+.ep-badge-followup {
+  background: var(--obs-warn-soft);
+  border-color: var(--obs-warn);
+  color: var(--obs-warn);
+}
+.ep-badge-synthesis {
+  background: var(--fam-symbolic-bg);
+  border-color: var(--fam-symbolic-border);
+  color: var(--fam-symbolic-ink);
+}
+.ep-badge-proposed {
+  background: var(--obs-signal-soft);
+  border-color: var(--obs-signal);
+  color: var(--obs-signal);
+}
+
+.btn-locate-graph {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--obs-surface-1);
+  border: 1px solid var(--obs-border-strong);
+  color: var(--obs-accent);
+  font-weight: 600;
+}
+.btn-locate-graph:hover {
+  background: var(--obs-accent-soft);
+  border-color: var(--obs-accent);
+}
+.locate-dot {
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* ==========================================================================
+ * Contextual Graph Drawer ("Locate in graph" from any non-Graph destination)
+ * ========================================================================== */
+
+.context-graph-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(560px, 92vw);
+  background: var(--obs-surface-1);
+  border-left: 1px solid var(--obs-border-strong);
+  box-shadow: var(--shadow-lg);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(0);
+  transition: transform 280ms var(--obs-ease-spring);
+}
+.context-graph-drawer.hidden {
+  display: none !important;
+}
+
+.context-graph-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 16, 27, 0.35);
+  z-index: 79;
+}
+
+.context-drawer-head {
+  padding: 12px 16px;
+  background: var(--obs-surface-2);
+  border-bottom: 1px solid var(--obs-border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.context-drawer-why {
+  padding: 10px 16px;
+  background: var(--obs-accent-soft);
+  border-bottom: 1px solid var(--obs-border);
+  font-size: 12.5px;
+  color: var(--obs-ink);
+}
+
+.context-graph-mount {
+  flex: 1 1 auto;
+  min-height: 280px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 45%, var(--bg-canvas-inner), var(--bg-canvas-outer));
+}
+
+.context-drawer-foot {
+  padding: 10px 16px;
+  background: var(--obs-surface-2);
+  border-top: 1px solid var(--obs-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+ * Architecture Exploded Pillar Layer View (§2.1) & Live Case Diagram Stage
+ * ========================================================================== */
+
+.exploded-layers-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  perspective: 1200px;
+  padding: 14px 4px;
+}
+
+.exploded-layer-plate {
+  display: grid;
+  grid-template-columns: 220px 1fr 190px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border);
+  box-shadow: var(--shadow-sm);
+  transform: translate3d(calc(var(--layer-idx, 0) * var(--explode-spread, 10px)), 0, 0);
+  transition: transform 320ms var(--obs-ease-spring), border-color 180ms ease;
+}
+.exploded-layer-plate:hover {
+  border-color: var(--obs-accent);
+}
+
+/* Before-and-After Draggable Trace Split Comparator (§2.2) */
+.trace-split-comparator {
+  position: relative;
+  border: 1px solid var(--obs-border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  min-height: 230px;
+  background: var(--obs-surface-2);
+  user-select: none;
+}
+
+.trace-split-pane {
+  padding: 16px 20px;
+  width: 100%;
+  height: 100%;
+}
+
+.trace-split-before {
+  background: color-mix(in srgb, var(--obs-err) 14%, var(--obs-surface-2));
+  color: var(--obs-ink);
+  clip-path: inset(0 calc(100% - var(--split-pct, 50%)) 0 0);
+}
+
+.trace-split-after {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--obs-ok) 14%, var(--obs-surface-2));
+  color: var(--obs-ink);
+  clip-path: inset(0 0 0 var(--split-pct, 50%));
+}
+
+.trace-split-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--split-pct, 50%);
+  width: 3px;
+  background: var(--obs-ink);
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  z-index: 5;
+}
+.trace-split-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--obs-ink);
+  color: var(--obs-surface-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+}
+
+/* ==========================================================================
+ * 5 Branching Failure-and-Repair Walkthrough UI
+ * ========================================================================== */
+
+.case-workbench-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.case-diagram-card {
+  position: sticky;
+  top: 0;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.case-svg-plate {
+  position: relative;
+  width: 100%;
+  background: #FFFFFF; /* Preserves crisp light-only architecture SVG per spec & unit test */
+  border: 1px solid var(--obs-border);
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 1177 / 465;
+}
+
+.case-svg-plate img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.case-svg-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.case-hotspot-rect {
+  fill: rgba(30, 77, 140, 0.04);
+  stroke: rgba(30, 77, 140, 0.32);
+  stroke-width: 1.5;
+  rx: 5;
+  cursor: pointer;
+  transition: fill 160ms ease, stroke 160ms ease, stroke-width 160ms ease;
+}
+.case-hotspot-rect.is-route {
+  fill: rgba(30, 77, 140, 0.14);
+  stroke: #1E4D8C;
+  stroke-width: 2.5;
+}
+.case-hotspot-rect.is-focus-decision {
+  fill: rgba(196, 158, 50, 0.22);
+  stroke: #B45309;
+  stroke-width: 3.5;
+}
+.case-hotspot-rect.is-focus-failure {
+  fill: rgba(184, 84, 80, 0.24);
+  stroke: #B91C1C;
+  stroke-width: 3.5;
+}
+.case-hotspot-rect.is-focus-repaired {
+  fill: rgba(29, 99, 53, 0.20);
+  stroke: #15803D;
+  stroke-width: 3.5;
+}
+
+/* 8-State Progress Stepper */
+.case-stepper-rail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.case-step-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--obs-surface-3);
+  color: var(--obs-ink-muted);
+  border: 1px solid transparent;
+}
+.case-step-pill.is-done {
+  background: var(--obs-surface-1);
+  color: var(--obs-ink-secondary);
+  border-color: var(--obs-border);
+}
+.case-step-pill.is-current {
+  background: var(--obs-accent);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+[data-theme="dark"] .case-step-pill.is-current {
+  color: #0B101B;
+}
+
+.case-choice-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 7px;
+  border: 1.5px solid var(--obs-border-strong);
+  background: var(--obs-surface-1);
+  color: var(--obs-ink);
+  cursor: pointer;
+}
+.case-choice-btn:hover {
+  border-color: var(--obs-accent);
+  background: var(--obs-accent-soft);
+}
+.case-choice-btn.is-selected {
+  border-color: var(--obs-accent);
+  background: var(--obs-accent-soft);
+  box-shadow: 0 0 0 1px var(--obs-accent);
+}
+
+/* ==========================================================================
+ * Command Palette (`⌘K / Ctrl+K`) & Instrument Toasts
+ * ========================================================================== */
+
+.ava-cmdk-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 9vh 16px 24px;
+}
+
+.ava-cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--backdrop-bg);
+  backdrop-filter: blur(4px);
+}
+
+.ava-cmdk-card {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.ava-cmdk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--obs-border);
+}
+
+.ava-cmdk-icon {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--obs-accent);
+}
+
+.ava-cmdk-input {
+  flex: 1 1 auto;
+  border: none;
+  background: transparent;
+  color: var(--obs-ink);
+  font-size: 14px;
+  outline: none;
+}
+
+.ava-cmdk-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--obs-ink-muted);
+}
+
+.ava-cmdk-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.ava-cmdk-group {
+  padding: 8px 10px 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--obs-ink-muted);
+}
+
+.ava-cmdk-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--obs-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ava-cmdk-item.is-active {
+  background: var(--obs-accent-soft);
+}
+
+.ava-cmdk-item-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ava-cmdk-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ava-cmdk-item-sub {
+  font-size: 11.5px;
+  color: var(--obs-ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ava-cmdk-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  background: var(--obs-surface-1);
+  border-top: 1px solid var(--obs-border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--obs-ink-muted);
+}
+.ava-cmdk-foot-right {
+  margin-left: auto;
+}
+
+.ava-toast-host {
+  position: fixed;
+  right: 16px;
+  bottom: 48px;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.ava-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 7px;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border-strong);
+  color: var(--obs-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms var(--obs-ease-out);
+}
+.ava-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.ava-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--obs-accent);
+}
+.ava-toast-success .ava-toast-dot {
+  background: var(--obs-ok);
+}
+
+/* ==========================================================================
+ * Research Tool Grids, Data Tables, Formula Depth Tiers & Charts
+ * ========================================================================== */
+
+.ava-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ava-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ava-sidebar-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.ava-stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ava-stat-box {
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: var(--obs-surface-2);
+  border: 1px solid var(--obs-border);
+}
+.ava-stat-label {
+  font-size: 11.5px;
+  color: var(--obs-ink-secondary);
+  margin-bottom: 3px;
+}
+.ava-stat-value {
+  font-family: var(--font-mono);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--obs-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ava-stat-note {
+  font-size: 11px;
+  color: var(--obs-ink-muted);
+  margin-top: 2px;
+}
+
+/* Iceberg Epistemic Depth Selector (§2.13) & Token-by-Token Formula Bar */
+.depth-tier-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--obs-surface-3);
+  border: 1px solid var(--obs-border);
+}
+
+.depth-tier-btn {
+  border: none;
+  background: transparent;
+  color: var(--obs-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.depth-tier-btn.active {
+  background: var(--obs-surface-2);
+  color: var(--obs-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.formula-token-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.formula-token-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+  color: var(--obs-ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+.formula-token-chip:hover,
+.formula-token-chip.is-active {
+  border-color: var(--obs-accent);
+  background: var(--obs-accent-soft);
+}
+
+/* Desirable-Difficulty / Active-Recall Study Mask (§7.8, optional toggle only) */
+.recall-masked {
+  filter: blur(4.5px);
+  user-select: none;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+.recall-masked:hover,
+.recall-masked:focus,
+.recall-masked.is-revealed {
+  filter: none;
+}
+
+/* Interactive Gap Heatmap & Comparison Tables */
+.ava-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--obs-border);
+  border-radius: 7px;
+  background: var(--obs-surface-2);
+}
+
+.ava-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ava-table th,
+.ava-table td {
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--obs-border);
+  text-align: left;
+  vertical-align: top;
+}
+.ava-table th {
+  background: var(--obs-surface-1);
+  font-weight: 600;
+  color: var(--obs-ink-secondary);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.ava-table tr:last-child td {
+  border-bottom: none;
+}
+
+.heat-cell-btn {
+  width: 100%;
+  min-width: 58px;
+  padding: 5px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--obs-border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+.heat-cell-zero {
+  background: var(--obs-surface-1);
+  color: var(--obs-ink-muted);
+  border-style: dashed;
+}
+
+/* Form Controls inside Tools */
+.ava-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.ava-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--obs-ink);
+}
+.ava-input,
+.ava-select,
+.ava-textarea {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--obs-border-strong);
+  background: var(--obs-surface-1);
+  color: var(--obs-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.ava-textarea {
+  min-height: 78px;
+  resize: vertical;
+}
+
+/* Callout Alerts (No sloppy left-border stripe; full hairline frame) */
+.ava-callout {
+  padding: 11px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.ava-callout-warn {
+  background: var(--obs-warn-soft);
+  border-color: var(--obs-warn);
+  color: var(--obs-ink);
+}
+.ava-callout-err {
+  background: var(--obs-err-soft);
+  border-color: var(--obs-err);
+  color: var(--obs-ink);
+}
+.ava-callout-ok {
+  background: var(--obs-ok-soft);
+  border-color: var(--obs-ok);
+  color: var(--obs-ink);
+}
+.ava-callout-info {
+  background: var(--obs-accent-soft);
+  border-color: var(--obs-accent);
+  color: var(--obs-ink);
+}
+
+.ava-math-block {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--obs-surface-1);
+  border: 1px solid var(--obs-border);
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+/* Non-blocking graph loading badge instead of full-screen modal blocker */
+.state-overlay.is-nonblocking {
+  pointer-events: none;
+  background: transparent;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 16px;
+}
+.state-overlay.is-nonblocking .state-card {
+  pointer-events: auto;
+  max-width: 320px;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+/* ==========================================================================
+ * Responsive Breakpoints (Tablet <= 1080px, Mobile <= 768px) & Reduced Motion
+ * ========================================================================== */
+
+@media (max-width: 1080px) {
+  .case-workbench-grid,
+  .ava-sidebar-layout,
+  .ava-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .case-diagram-card {
+    position: relative;
+  }
+  .exploded-layer-plate {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    transform: none !important;
+  }
+  .ava-instrument-island {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .ava-header-top {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .ava-brand-cluster {
+    flex: 1 1 100%;
+  }
+  .ava-paper-title {
+    font-size: 15px;
+  }
+  .ava-paper-sub {
+    display: none;
+  }
+  .ava-header-controls {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .cmdk-trigger-btn {
+    padding: 4px 8px;
+  }
+  .theme-seg-btn {
+    padding: 4px 7px;
+  }
+  .dest-bar-right {
+    display: none;
+  }
+  .bottom-bar {
+    height: auto !important;
+    flex-wrap: wrap;
+    padding: 6px 10px !important;
+    gap: 6px;
+  }
+  .bottom-right {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .graph-quick-controls {
+    width: 100%;
+  }
+  .graph-quick-controls .top-search {
+    flex: 1 1 150px;
+  }
+  .dest-scroll-canvas {
+    padding: 14px 12px 44px;
+    max-width: 100%;
+  }
+  .ava-container,
+  .ava-sec-header,
+  .ava-sec-lead {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .ep-badge {
+    white-space: normal;
+    max-width: 100%;
+    line-height: 1.35;
+  }
+  .ava-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .mini-arch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .case-accordion-strip {
+    flex-direction: column;
+  }
+  .case-acc-card {
+    flex: 0 0 auto !important;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .case-acc-desc {
+    display: block;
+  }
+  .dest-nav-btn,
+  .tool-index-btn,
+  .btn {
+    min-height: 38px;
+  }
+  /* Mobile bottom sheet for Contextual Graph Drawer */
+  .context-graph-drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 82vh;
+    border-left: none;
+    border-top: 1px solid var(--obs-border-strong);
+    border-radius: 14px 14px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .exploded-layer-plate {
+    transform: none !important;
+  }
+  .ava-spotlight-card::before {
+    display: none !important;
+  }
+}
+/* The live renderer stays in its home while the blueprint is open. */
+#expand-side-graph { display:none }
+.module-guide, #arch-map-note { font-size: .85rem; line-height:1.48; margin: 0 0 .5rem }
+.module-guide summary, #arch-map-note summary { cursor:pointer; font-weight:600 }
+#arch-map-note[open] { overflow:auto; max-height:10rem }
+#graph-subtabs-bar .workspace-tabs { flex-wrap:wrap; gap:2px; min-width:0 }
+#graph-subtabs-bar .tab-btn { padding:7px 9px }
+#viewport:has(#arch-pane.layout-diagram:not(.hidden)) {
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(170px,18%,310px);
+  grid-template-rows:auto minmax(0,1fr);
+}
+#viewport:has(#arch-pane:not(.hidden)) #graph-quick-actions { display:none }
+#graph-subtabs-bar { grid-column:1/-1 }
+#viewport #arch-pane.layout-diagram { grid-area:2/1; max-height:none; min-height:0; min-width:0; overflow:auto }
+#arch-pane.layout-diagram .arch-figure-stage { container-type:size; min-height:150px }
+#arch-pane.layout-diagram .arch-figure-wrap {
+  width:min(100cqw,253cqh); height:auto; max-width:100%; flex-shrink:0;
+}
+#arch-pane.layout-diagram ~ #arch-splitter { display:none }
+#arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home {
+  grid-area:2/2; align-self:center; min-width:0; height:auto; aspect-ratio: 4/5;
+  width:calc(100% - 12px); max-height:95%; border:1px solid var(--obs-border);
+  border-radius:14px; overflow:hidden; box-shadow:var(--shadow-sm);
+}
+#arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home #canvas-host {min-height:0; margin-bottom:38px}
+#arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home #expand-side-graph {
+  position:absolute; inset:0; display:flex; align-items:end; justify-content:center;
+  color:var(--text-primary,inherit); font:inherit; font-weight:600; background:transparent;
+  cursor:zoom-in; z-index:12; border:0; padding:0;
+}
+#expand-side-graph span { background:var(--obs-surface-1); width:100%; padding:10px 0 }
+#expand-side-graph:is(:hover,:focus-visible) {outline:3px solid var(--accent,#5998ee);outline-offset:-4px}
+#arch-pane .arch-toolbar-left, #arch-pane .btn-row { flex-wrap:wrap }
+@media(max-width:850px){
+  #viewport:has(#arch-pane.layout-diagram:not(.hidden)) {grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto}
+  #arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home {grid-area:3/1;justify-self:end;width:150px;height:114px;margin:4px 10px}
+  #arch-pane.layout-diagram .arch-figure-stage { min-height:260px; justify-content:flex-start; overflow:auto; container-type:normal }
+  #arch-pane.layout-diagram .arch-figure-wrap { width:720px; max-width:none; height:auto; max-height:none }
+  #arch-pane .hint-inline {display:none}
+  #graph-subtabs-bar .tab-btn {padding:5px 6px;font-size:12px}
+}
+
+.ava-paper-title { white-space:normal; text-wrap:balance }
+#arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home .nav-hint {display:none}
+#arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home #sphere-canvas {pointer-events:none}
+@media(max-width:850px){
+  .app-shell {height:100dvh}
+  .ava-header-controls .cmdk-kbd,.dest-nav-btn .dest-count {display:none}
+  #arch-pane .arch-layout-presets, #arch-pane #btn-arch-show-graph {display:none}
+  .bottom-right {flex-wrap:wrap}
+  .bottom-right #visible-counts {font-size:11px; white-space:normal}
+  #arch-pane.layout-diagram .arch-figure-stage {min-height:205px}
+  #arch-pane.layout-diagram .arch-figure-wrap {width:650px}
+  #arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home {width:140px;height:125px}
+}
+
+#arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home .floating-label {display:none}
+@media(max-width:850px){
+  .ava-header-controls {justify-content:flex-start;gap:4px}
+  .ava-header-controls button {font-size:11px;padding:5px}
+  .ava-paper-title {font-size:14px}
+  .ava-header-controls #btn-toggle-right {margin-left:auto}
+  #arch-pane.layout-diagram .arch-figure-wrap {width:100%;min-width:0}
+  #arch-pane.layout-diagram .arch-figure-stage {min-height:145px}
+  #arch-pane.layout-diagram:not(.hidden) ~ #graph-canvas-home {justify-self:center;height:155px;width:175px}
+}
+
+#modal-arch-figure .modal-body { overflow:auto; overscroll-behavior:contain }
+#modal-arch-figure .arch-figure-wrap-lg { min-width:1280px; max-width:none; height:auto; aspect-ratio:1177/465 }

@@ -6,7 +6,7 @@ An interactive research companion for an architecture-centered review of healthc
 
 ## Corpus and evidence
 
-The 22 November 2026 snapshot contains **211 paper records**, **40,055 research nodes**, **269 ontology nodes**, and **100,905 relationships**. The paper records include linked references with limited source access. Where available, dossiers provide annotations, evidence locations, and DOI or source links. Records 006 and 077 link to labeled title searches. The repository does not redistribute source PDFs.
+The 22 November 2026 snapshot contains **211 paper records**, **40,055 research nodes**, **269 ontology nodes**, and **100,905 relationships**. The paper records include linked references with limited source access. Where available, dossiers provide annotations, evidence locations, and DOI or source links. The explorer links records 006 and 077 to their published articles. The frozen source files retain the original search URLs. The repository does not redistribute source PDFs.
 
 | View | Research task |
 | --- | --- |

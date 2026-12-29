@@ -1,3 +1,4 @@
+import {paperSource} from './paper-links.js';
 /**
  * Architecture Evidence Explorer view:
  * - Lazily loads ./data/architecture-evidence.json
@@ -532,17 +533,17 @@ export class ArchitectureView {
     if (preset === 'diagram') {
       this.setSplitPct(82);
       if (this.els.pane) this.els.pane.classList.add('layout-diagram');
-      if (this.cb.onAnnounce) this.cb.onAnnounce('Architecture layout: Focus Diagram.');
+      if (this.cb.onAnnounce) this.cb.onAnnounce('Architecture layout: Side graph.');
     } else {
       if (this.els.pane) this.els.pane.classList.remove('layout-diagram');
       this.setSplitPct(58);
-      if (this.cb.onAnnounce) this.cb.onAnnounce('Architecture layout: Balanced Split.');
+      if (this.cb.onAnnounce) this.cb.onAnnounce('Architecture layout: Stacked view.');
     }
     if (this.cb.onLayoutResize) this.cb.onLayoutResize();
   }
 
   resetLayout() {
-    this.setLayoutPreset('split');
+    this.setLayoutPreset('diagram');
   }
 
   setManifest(manifest) {
@@ -710,6 +711,7 @@ export class ArchitectureView {
     const b = this.els.banner;
     if (!b) return;
     b.classList.remove('hidden', 'notice-warn', 'notice-error');
+    if (isError || (!customText && this.data && this.manifest && !this.hashValid)) b.parentElement.open = true;
     if (customText) {
       b.textContent = customText;
       if (isError) b.classList.add('notice-error');
@@ -724,7 +726,7 @@ export class ArchitectureView {
       b.textContent = `Evidence map hash (${this.data.graph_snapshot_hash}) does not match active snapshot (${this.manifest?.snapshot_hash || 'unknown'}). Highlights are disabled until the evidence map is rebuilt; diagram and formulas remain readable.`;
       return;
     }
-    b.textContent = this.data.coverage_note || '';
+    b.textContent = 'Select a module to see the papers and passages linked to its features. For each feature and evidence role, we show up to two papers and all linked passages for the selected claims. These examples explain the mapping. They do not establish which papers inspired the design.';
   }
 
   renderFigureAndHotspots() {
@@ -1326,8 +1328,8 @@ export class ArchitectureView {
         if (ep.scope?.intended_use_context_id) {
           bot.appendChild(el('span', { class: 'mono-cell' }, `· ${ep.scope.intended_use_context_id}`));
         }
-        if (ep.source_url) {
-          bot.appendChild(el('a', { class: 'btn btn-xs btn-accent', href: ep.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Source'));
+        if (paperSource(ep.paper_id) || ep.source_url) {
+          bot.appendChild(el('a', { class: 'btn btn-xs btn-accent', href: paperSource(ep.paper_id,ep.page) || ep.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Open Paper Source ↗'));
         }
         if (ep.paper_id && this.cb.onCopyCitation) {
           const citeInfo = {

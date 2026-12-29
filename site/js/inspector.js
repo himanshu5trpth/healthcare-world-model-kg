@@ -1,3 +1,4 @@
+import {paperSource} from './paper-links.js';
 /**
  * Safe, provenance-preserving Inspector & Paper Dossier renderer.
  * All source text is inserted strictly via textContent (never innerHTML).
@@ -143,7 +144,8 @@ export class Inspector {
       this.els.badges.appendChild(makeBadge('Ontology Catalog', 'badge-sci'));
     }
     if (details.paperId) {
-      this.els.badges.appendChild(makeBadge(`Paper ${details.paperId}`, ''));
+      const url=paperSource(details.paperId);
+      this.els.badges.appendChild(url ? el('a',{class:'badge',href:url,target:'_blank',rel:'noopener noreferrer',title:'Open Paper Source'},`Paper ${details.paperId} ↗`) : makeBadge(`Paper ${details.paperId}`, ''));
     }
     const p = n.properties || {};
     if (p.assessment_state) {
@@ -173,7 +175,8 @@ export class Inspector {
         : makeBadge('Scientific Ontology Relation', 'badge-sci')
     );
     if (details.paperId) {
-      this.els.badges.appendChild(makeBadge(`Paper ${details.paperId}`, ''));
+      const url=paperSource(details.paperId);
+      this.els.badges.appendChild(url ? el('a',{class:'badge',href:url,target:'_blank',rel:'noopener noreferrer',title:'Open Paper Source'},`Paper ${details.paperId} ↗`) : makeBadge(`Paper ${details.paperId}`, ''));
     }
 
     this.els.title.textContent = ed.predicate_id;
@@ -279,10 +282,7 @@ export class Inspector {
     if (p.extractor_or_reviewer) botMeta.appendChild(el('span', {}, `(${p.extractor_or_reviewer})`));
 
     if (paperId) {
-      const pdfBtn = el('button', { class: 'btn btn-xs btn-accent', type: 'button' }, pageNum ? `Open Source (p. ${pageNum})` : 'Open Source');
-      pdfBtn.addEventListener('click', () => {
-        if (this.cb.onOpenPdf) this.cb.onOpenPdf(paperId, pageNum);
-      });
+      const pdfBtn = el('a', { class:'btn btn-xs btn-accent', href:paperSource(paperId,pageNum), target:'_blank', rel:'noopener noreferrer' }, 'Open Paper Source ↗');
       botMeta.appendChild(pdfBtn);
     }
     card.appendChild(botMeta);
@@ -537,8 +537,7 @@ export class Inspector {
       bar.appendChild(el('h3', {}, `Owning Paper: ${details.paperId}`));
       bar.appendChild(el('div', { class: 'insp-paper-title' }, `${r.title} (${r.year || 'n.d.'})`));
       const row = el('div', { class: 'btn-row' });
-      const btnPdf = el('button', { class: 'btn btn-xs btn-accent', type: 'button' }, `Open Source (${r.pdf_pages || '?'} pp.)`);
-      btnPdf.addEventListener('click', () => this.cb.onOpenPdf && this.cb.onOpenPdf(details.paperId, null));
+      const btnPdf = el('a', { class:'btn btn-xs btn-accent', href:paperSource(details.paperId,null), target:'_blank', rel:'noopener noreferrer' }, 'Open Paper Source ↗');
       row.appendChild(btnPdf);
 
       const btnDossier = el('button', { class: 'btn btn-xs btn-ghost', type: 'button' }, 'Open Paper Dossier');
@@ -765,8 +764,7 @@ export class Inspector {
     ];
     const idCard = this.makeKvCard('Bibliographic Identity & Provenance', idRows);
     const linkRow = el('div', { class: 'btn-row' });
-    const btnPdf = el('button', { class: 'btn btn-xs btn-accent', type: 'button' }, 'Open Paper Source');
-    btnPdf.addEventListener('click', () => this.cb.onOpenPdf && this.cb.onOpenPdf(paperId, null));
+    const btnPdf = el('a', { class:'btn btn-xs btn-accent', href:paperSource(paperId,null), target:'_blank', rel:'noopener noreferrer' }, 'Open Paper Source ↗');
     linkRow.appendChild(btnPdf);
     linkRow.appendChild(el('a', { class: 'btn btn-xs btn-ghost', href: `./data/annotations/${paperId}.json`, target: '_blank', rel: 'noopener noreferrer' }, 'Open Annotation JSON'));
     linkRow.appendChild(el('a', { class: 'btn btn-xs btn-ghost', href: `./data/coverage/${paperId}.json`, target: '_blank', rel: 'noopener noreferrer' }, 'Coverage JSON'));
