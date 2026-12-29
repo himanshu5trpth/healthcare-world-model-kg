@@ -158,7 +158,13 @@ class PublicSnapshotTests(unittest.TestCase):
         for rel in referenced_fonts:
             self.assertTrue((katex_dir / rel).is_file(), f'Missing KaTeX font: {rel}')
         self.assertTrue((DEST / '.nojekyll').is_file())
-        self.assertEqual(list(DEST.rglob('*.pdf')), [])
+        # Only the paper's own numbered figure PDFs are public.
+        import zipfile
+        with zipfile.ZipFile(DEST / 'data/downloads/ava-v16-figures.zip') as archive:
+            for file in DEST.rglob('*.pdf'):
+                self.assertEqual(file.parent, DEST / 'assets/paper-v16')
+                self.assertRegex(file.name, r'^figure-(?:[1-9]|1[0-9]|2[0-2])-0\.pdf$')
+                self.assertEqual(file.read_bytes(), archive.read(file.name))
         self.assertEqual(list(DEST.rglob('OpenAI_API.py')), [])
         self.assertEqual(list(DEST.rglob('PROJECT_MEMORY.md')), [])
 

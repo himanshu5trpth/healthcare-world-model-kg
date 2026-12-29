@@ -212,7 +212,7 @@ export class DiscoverToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 4 · Cross-Filtered Corpus Gap Matrix'),
+          h('div', { class: 'ava-sec-kicker' }, 'Cross-Filtered Corpus Gap Matrix'),
           h('h2', { class: 'ava-sec-title' }, 'Research Gap Explorer: Where Published World Models Stop Short of Safe Advice'),
           h(
             'p',
@@ -458,7 +458,7 @@ export class DiscoverToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 10 · Dynamic Denominator & Coding-Rule Robustness'),
+          h('div', { class: 'ava-sec-kicker' }, 'Dynamic Denominator & Coding-Rule Robustness'),
           h('h2', { class: 'ava-sec-title' }, 'Sensitivity Analysis: Recompute Corpus Claims Live from Eligible Rows'),
           h(
             'p',

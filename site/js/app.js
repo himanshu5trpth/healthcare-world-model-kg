@@ -50,18 +50,18 @@ const DESTINATION_SUBTOOLS = {
     { id: 'bring-your-own-paper', label: 'Check a PDF' },
   ],
   discover: [
-    { id: 'gap-explorer', label: 'Tool 4 · Research Gap Explorer' },
-    { id: 'sensitivity-analysis', label: 'Tool 10 · Sensitivity Analysis' },
+    { id: 'gap-explorer', label: 'Research Gap Explorer' },
+    { id: 'sensitivity-analysis', label: 'Sensitivity Analysis' },
     { id:'results',label:'Results' }, { id: 'chart-builder', label: 'Live charts' }, {id:'legacy-chart',label:'More datasets'},
   ],
   experiments: [
-    { id: 'break-architecture', label: 'Tool 1 · Break the Architecture' },
-    { id: 'equation-playground', label: 'Tool 3 · Equation Playground' },
-    { id: 'reproducibility-lab', label: 'Tool 8 · Reproducibility Lab' },
+    { id: 'break-architecture', label: 'Break the Architecture' },
+    { id: 'equation-playground', label: 'Equation Playground' },
+    { id: 'reproducibility-lab', label: 'Reproducibility Lab' },
   ],
   evaluate: [
-    { id: 'build-world-model', label: 'Tool 2 · Build Your Own World Model' },
-    { id: 'review-architecture', label: 'Tool 9 · Review Your Architecture' },
+    { id: 'build-world-model', label: 'Build Your Own World Model' },
+    { id: 'review-architecture', label: 'Review Your Architecture' },
   ],
   resources: [
     {id:'downloads',label:'Downloads'},
@@ -591,14 +591,14 @@ class AVAObservatoryApp {
 
     if (dest === 'evidence') {
       if (sub === 'paper-comparison') {
-        this.updateIslandStatus('Tool 6 · Paper Comparison Matrix (2–5 Papers)');
+        this.updateIslandStatus('Paper Comparison Matrix (2–5 Papers)');
         await this.evidenceTools.renderPaperComparison(host);
       } else if (sub === 'bring-your-own-paper') {
-        this.updateIslandStatus('Tool 5 · Bring Your Own Paper (Local Browser PDF Audit)');
+        this.updateIslandStatus('Bring Your Own Paper (Local Browser PDF Audit)');
         this.evidenceTools.renderBringYourOwnPaper(host);
       } else {
         if (extra.claim) this.evidenceTools.selectClaim(extra.claim);
-        this.updateIslandStatus('Tool 7 · Claim-to-Evidence Explorer (Live Verified 60/95)');
+        this.updateIslandStatus('Claim-to-Evidence Explorer (Live Verified 60/95)');
         await this.evidenceTools.renderClaimExplorer(host);
       }
       return;
@@ -606,7 +606,7 @@ class AVAObservatoryApp {
 
     if (dest === 'discover') {
       if (sub === 'sensitivity-analysis') {
-        this.updateIslandStatus('Tool 10 · Live Denominator & Coding-Rule Sensitivity');
+        this.updateIslandStatus('Live Denominator & Coding-Rule Sensitivity');
         await this.discoverTools.renderSensitivityAnalysis(host);
       } else if (sub === 'results'||sub==='chart-builder') {
         this.updateIslandStatus(sub==='results'?'Paper results':'Chart builder');
@@ -616,7 +616,7 @@ class AVAObservatoryApp {
         this.updateIslandStatus('Additional chart datasets');
         await this.discoverTools.renderChartBuilder(host);
       } else {
-        this.updateIslandStatus('Tool 4 · Research Gap Explorer (95 Analyzed / 116 Excluded)');
+        this.updateIslandStatus('Research Gap Explorer (95 Analyzed / 116 Excluded)');
         await this.discoverTools.renderGapExplorer(host);
       }
       return;
@@ -625,13 +625,13 @@ class AVAObservatoryApp {
     if (dest === 'experiments') {
       if (sub === 'equation-playground') {
         if (extra.eq) this.experimentsTools.selectEquationById(extra.eq);
-        this.updateIslandStatus('Tool 3 · Equation Playground (3 Epistemic Depth Tiers)');
+        this.updateIslandStatus('Equation Playground (3 Epistemic Depth Tiers)');
         this.experimentsTools.renderEquationPlayground(host);
       } else if (sub === 'reproducibility-lab') {
-        this.updateIslandStatus('Tool 8 · Reproducibility Lab (600 Paired Rows + Web Worker)');
+        this.updateIslandStatus('Reproducibility Lab (600 Paired Rows + Web Worker)');
         await this.experimentsTools.renderReproducibilityLab(host);
       } else {
-        this.updateIslandStatus('Tool 1 · Break the Architecture (Dual-Circuit Fault Simulator)');
+        this.updateIslandStatus('Break the Architecture (Dual-Circuit Fault Simulator)');
         this.experimentsTools.renderBreakArchitecture(host);
       }
       return;
@@ -639,10 +639,10 @@ class AVAObservatoryApp {
 
     if (dest === 'evaluate') {
       if (sub === 'review-architecture') {
-        this.updateIslandStatus('Tool 9 · Review Your Architecture (Diagnostic Report)');
+        this.updateIslandStatus('Review Your Architecture (Diagnostic Report)');
         this.evaluateTools.renderReviewArchitecture(host);
       } else {
-        this.updateIslandStatus('Tool 2 · Build Your Own World Model (M1–M10 Contract Checker)');
+        this.updateIslandStatus('Build Your Own World Model (M1–M10 Contract Checker)');
         this.evaluateTools.renderBuildWorldModel(host);
       }
       return;

@@ -1188,7 +1188,7 @@ def build_all() -> dict[str, Any]:
             })
 
     zip_bytes = buf.getvalue()
-    zip_out_path.write_bytes(zip_bytes)
+    # Keep the analysis-only archive in memory for reproducibility checks.
 
     download_manifest = {
         'dataset': 'AVA Public Dataset',
@@ -1215,7 +1215,7 @@ def build_all() -> dict[str, Any]:
         },
         'members': members_manifest,
     }
-    write_json(ANALYSIS_OUT / 'download_manifest.json', download_manifest)
+    # The complete graph export owns the public manifest.
     return download_manifest
 
 

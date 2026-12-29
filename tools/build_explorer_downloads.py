@@ -54,3 +54,14 @@ with tempfile.TemporaryDirectory(dir=dest) as t:
  con.executescript('CREATE INDEX src ON edges(source);CREATE INDEX dst ON edges(target);');con.commit();con.close()
  with pack('sqlite') as z:z.write(db,db.name,compresslevel=9)
 
+
+# The Graph Table and resource hub share the same full-snapshot download.
+import hashlib
+archive=dest/'graph-csv.zip'
+with zipfile.ZipFile(archive) as z:
+ members=[dict(filename=m.filename,bytes=m.file_size,sha256=hashlib.sha256(z.read(m)).hexdigest()) for m in z.infolist()]
+manifest=dict(dataset='AVA Knowledge Graph',version='2.0.0',snapshot_hash=json.loads((base/'snapshot-manifest.json').read_text('utf8'))['snapshot_hash'],
+ archive_filename=archive.name,archive_relative_url='data/downloads/'+archive.name,
+ compressed_bytes=archive.stat().st_size,uncompressed_bytes=sum(m['bytes'] for m in members),
+ sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),counts=dict(nodes=len(nodes),edges=len(edges)),members=members)
+(base/'analysis/download_manifest.json').write_bytes(json.dumps(manifest,indent=2).encode())

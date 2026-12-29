@@ -7,7 +7,7 @@ const help={
  cases:'Step through the same five decisions in detail. Inspect the rules, numbers and evidence behind each outcome.',
  blueprint:'Select a part of the diagram to see its supporting papers. Expand the globe to explore the connected records.',
  exploded:'Inspect each layer separately to see what it receives, checks and passes to the next layer.',
- papers:'Search all 211 records. Click a title to read its extracted data. Tick two to five rows for a side-by-side comparison.',
+ papers:'Search all 211 records. Click a title to read its extracted data. Select two to five papers for a side-by-side comparison.',
  'claim-explorer':'Pick a finding to see which papers count toward it, which were excluded and why.',
  'paper-comparison':'Choose two to five papers. Compare reported features and change how much evidence is needed for a check to count.',
  'bring-your-own-paper':'Open a PDF on your device. The tool finds possible clues. Check each quotation against the source before accepting it.',
@@ -35,6 +35,9 @@ export function install(app,tools){
  document.getElementById('assessed-papers').addEventListener('click',event=>{
    event.preventDefault();event.stopPropagation();app.navigateTo('evidence','papers',{subset:'assessed'});
  });
+ const download=btn('Download full KG',()=>graphDownload(app));
+ download.className='btn btn-xs btn-accent';
+ document.querySelector('.table-toolbar').append(download);
  const nav=document.createElement('nav');nav.className='lab shortcuts';nav.ariaLabel='Quick access';
  const items=Object.entries(tools).flatMap(([dest,list])=>list.map(x=>({...x,dest})));
  const open=(id)=>{const item=items.find(x=>x.id===id);app.navigateTo(item.dest,id)};
@@ -62,20 +65,43 @@ function exportRows(rows,name){
  const keys=Object.keys(rows[0]);function delimited(sep){return '\ufeff'+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(row=>row.map(v=>{let s=v==null?'':show(v);if(typeof v==='string'&&/^[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(sep)).join('\r\n')}
  pick('Download '+rows.length+' records',{CSV:()=>save(name+'.csv',delimited(',')),TSV:()=>save(name+'.tsv',delimited('\t')),JSON:()=>save(name+'.json',JSON.stringify(rows,null,2)),JSONL:()=>save(name+'.jsonl',rows.map(r=>JSON.stringify(r)).join('\n'))})
 }
+function graphDownload(app){
+ const formats={'CSV · nodes + relationships (ZIP)':'downloads/graph-csv.zip','TSV · nodes + relationships (ZIP)':'downloads/graph-tsv.zip'};
+ if(app.worker){
+   for(const [label,kind] of [['Nodes · 40,324','nodes'],['Relationships · 100,905','edges'],['Combined · 141,229','all']]){
+     formats[label+' (CSV)']=()=>{
+       const worker=app.worker;
+       const notice=popup('Preparing full CSV');
+       notice.textContent='Including all pages, regardless of current filters.';
+       const receive=({data})=>{
+         if(data.type!=='kgCSV'||data.kind!==kind)return;
+         worker.removeEventListener('message',receive);
+         if(!data.file){notice.textContent='Graph is loading. Try again or choose the CSV ZIP.';return}
+         save('ava-kg-'+kind+'.csv',data.file);
+         notice.closest('dialog')?.close()
+       };
+       worker.addEventListener('message',receive);
+       notice.closest('dialog').addEventListener('close',()=>worker.removeEventListener('message',receive));
+       worker.postMessage({type:'kgCSV',kind})
+     }
+   }
+ }
+ pick('Full knowledge graph',{...formats,'JSONL (ZIP)':'downloads/graph-jsonl.zip','SQLite (ZIP)':'downloads/sqlite.zip','GraphML · topology (ZIP)':'downloads/graphml.zip'})
+}
 const selection=new Set();
 async function papers(root,app,subset){
  const {records}=await AVADataStore.getPapersCatalog();
- root.innerHTML='<div class="eyebrow">Dataset explorer · Capability audit</div><h2>Explore the papers</h2><div class="row subsets"></div><details class="scope"><summary>Why are 95 of 211 papers in the audit?</summary><p>All 211 papers remain in the graph. The audit counts papers with a recorded capability grade from L0 to L4. Screening role and capability grade are separate decisions.</p><p>The 95 graded records include 89 core models, 4 components and 2 pending records. The other 116 include 20 core models, 23 components, 22 surveys, 49 excluded at screening and 2 pending records. A missing grade does not mean that the model failed a check.</p></details><div class="row"><input type="search" placeholder="Search titles, IDs, years, topics" aria-label="Search papers"><select aria-label="Assessment"><option>All papers</option><option>Assessed</option><option>Outside assessment</option><option>Selected only</option></select><select aria-label="Screening role" class="role"><option value="">All screening roles</option></select><button class="columns">Columns</button><button class="compare">Compare</button><button class="clear">Clear selection</button><button class="export">Download rows</button></div><p class="status" role="status"></p><div class="sheet" tabindex="0"><table><thead></thead><tbody></tbody></table></div>';
- let facet=null;const summaries=sheets(root,records,selection,inspect,popup,exportRows);
- const $=sel=>root.children[1].querySelector(sel),fields={paper_record_id:'ID',title:'Paper',year:'Year',screening_role:'Screening role',in_analyzed_95:'Capability audit',capability_level:'Capability',readiness_rung:'Readiness',n_modules:'Modules',n_checks:'Checks',pdf_pages:'Pages',world_types:'World types',modalities:'Modalities',completion_state:'Review status'};
+ root.innerHTML='<div class="eyebrow">Dataset explorer · Capability audit</div><h2>Explore the papers</h2><div class="row subsets"></div><details class="scope"><summary>Why are 95 of 211 papers in the audit?</summary><p>All 211 papers remain in the graph. The audit counts papers with a recorded capability grade from L0 to L4. Screening role and capability grade are separate decisions.</p><p>The 95 graded records include 89 core models, 4 components and 2 pending records. The other 116 include 20 core models, 23 components, 22 surveys, 49 excluded at screening and 2 pending records. A missing grade does not mean that the model failed a check.</p></details><div class="row"><input type="search" placeholder="Search titles, IDs, years, topics" aria-label="Search papers"><select aria-label="Assessment"><option>All papers</option><option>Assessed</option><option>Outside assessment</option><option>Selected only</option></select><select aria-label="Screening role" class="role"><option value="">All screening roles</option></select><button class="compare">Compare</button><button class="clear">Clear selection</button></div><p class="status" role="status"></p><div class="paper-results"></div>';
+ let facet=null;const summaries=sheets(root);
+ const $=sel=>root.querySelector(sel);
+ $('.subsets').before(btn('Download full KG · 40,324 nodes + 100,905 relationships',()=>graphDownload(app)));
  const subsets=['all','assessed','ungraded','selected'];
  const modeControl=$('select');modeControl.selectedIndex=Math.max(0,subsets.indexOf(subset));
  for(const role of new Set(records.map(r=>r.screening_role)))$('.role').add(new Option(role,role));
  for(const [i,label] of ['All 211 papers','95 capability graded','116 without a grade'].entries()){
   $('.subsets').append(btn(label,()=>{modeControl.selectedIndex=i;$('input').value='';$('.role').value='';modeControl.onchange()}))
  }
- const visible=new Set(Object.keys(fields));for(const k of Object.keys(records[0]))fields[k]??=k.replaceAll('_',' ');
- let key='paper_record_id',dir=1,filtered=[];
+ let filtered=[];
  const selected=()=>records.filter(r=>selection.has(r.paper_record_id));
  function inspect(r){
  const box=popup(r.title);
@@ -85,30 +111,28 @@ async function papers(root,app,subset){
  section('Catalog record',r);
  fetch('./data/'+r.annotation_path).then(res=>res.json()).then(a=>{box.append(btn('Download extraction',()=>pick('Extraction',{JSON:r.annotation_path})));for(const [k,v] of Object.entries(a))section(k,v)}).catch(()=>box.append('Extraction unavailable.'))
  }
- $('.columns').onclick=()=>{const box=popup('Show columns');for(const [k,label] of Object.entries(fields)){
- const l=document.createElement('label');l.innerHTML='<input type="checkbox">';l.append(label);const c=l.firstChild;c.checked=visible.has(k);c.disabled=k==='title';c.onchange=()=>{if(c.checked)visible.add(k);else visible.delete(k);refresh()};box.append(l)}};
  $('.compare').onclick=()=>{app.evidenceTools.compareIds=selected().map(r=>r.paper_record_id);app.navigateTo('evidence','paper-comparison')};
- $('.export').onclick=()=>exportRows(selection.size?selected():filtered,'ava-papers');
  $('.clear').onclick=()=>{selection.clear();refresh()};
  function status(){
- $('.status').textContent=(facet?facet[0]+' = '+facet[1]+' · Click the bar again to clear · ':'')+filtered.length+' rows · '+selection.size+' of 5 selected · Compare 2–5 papers. Download '+(selection.size?'selected':'filtered')+' rows.';
- $('.compare').disabled=selection.size<2;$('.export').disabled=!selection.size&&!filtered.length;
- for(const c of root.querySelectorAll('tbody input'))c.disabled=selection.size>=5&&!c.checked
+ $('.status').textContent=(facet?facet[0]+' = '+facet[1]+' · Click the bar again to clear · ':'')+filtered.length+' papers · '+selection.size+' of 5 selected · Compare 2–5 papers.';
+ $('.compare').disabled=selection.size<2;
+ for(const c of root.querySelectorAll('.paper-results input'))c.disabled=selection.size>=5&&!c.checked
  }
  function refresh(){
  const term=$('input').value.toLowerCase(),mode=$('select').selectedIndex;
  $('.subsets').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
  filtered=records.filter(r=>(!facet||String(r[facet[0]]||'Unreported')===facet[1])&&(!$('.role').value||r.screening_role===$('.role').value)&&[true,r.in_analyzed_95,!r.in_analyzed_95,selection.has(r.paper_record_id)][mode]&&[r.paper_record_id,r.title,r.year,r.world_types,r.modalities,r.source_url].join(' ').toLowerCase().includes(term));
  summaries(filtered,(k,v)=>{facet=facet?.[0]===k&&facet[1]===v?null:[k,v];refresh()});
- filtered.sort((a,b)=>dir*show(a[key]).localeCompare(show(b[key]),'en',{numeric:true}));
- const head=$('thead');head.innerHTML='<tr><th>Pick</th></tr>';for(const k of visible){const th=document.createElement('th');th.append(btn(fields[k]+(k===key?(dir===1?' ↑':' ↓'):''),()=>{dir=k===key?-dir:1;key=k;refresh()}));head.firstChild.append(th)}
- const body=$('tbody');body.replaceChildren();for(const r of filtered){
- const row=body.insertRow(),id=r.paper_record_id,c=document.createElement('input');c.type='checkbox';c.checked=selection.has(id);c.setAttribute('aria-label','Select '+id);row.insertCell().append(c);
+ const body=$('.paper-results');body.replaceChildren();
+ for(const r of filtered){
+ const row=document.createElement('div'),id=r.paper_record_id,c=document.createElement('input');
+ row.className='row';row.style.cssText='padding:10px 0;border-bottom:1px solid var(--obs-border)';
+ c.type='checkbox';c.checked=selection.has(id);c.setAttribute('aria-label','Select '+id);
  c.onchange=()=>{if(c.checked)selection.add(id);else selection.delete(id);if(mode===3)refresh();else status()};
- for(const k of visible){const td=row.insertCell();if(k==='title'){td.className='paper-name';const a=document.createElement('a');a.href=r.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open Paper Source ↗';td.append(btn(r.title,()=>inspect(r)),a)}else{const v=typeof r[k]==='boolean'?(r[k]?'Yes':'No'):Array.isArray(r[k])&&r[k].every(x=>typeof x==='string')?(r[k].map(x=>x.replace(/^WT_/,'').replaceAll('_',' ')).join(', ')||'—'):show(r[k]);td.textContent=v.slice(0,90)+(v.length>90?'…':'');if(v.length>90)td.title=v;
- if(k==='n_modules'||k==='n_checks'){if(r[k]!=null){td.className='measure';td.style.setProperty('--amount',100*r[k]/(k==='n_checks'?18:10)+'%')}}
- if(k==='in_analyzed_95'){td.className='assessed';td.textContent=r[k]?'Graded':'No grade';td.dataset.assessed=String(r[k])}
- if(k==='capability_level'&&r[k])td.className='level'}}
+ const title=btn(r.title,()=>inspect(r));title.style.cssText='flex:1;text-align:left;white-space:normal;height:auto;min-width:12em';
+ row.append(c,id+' · '+(r.year||'—'),title);
+ if(/^https?:/.test(r.source_url)){const a=document.createElement('a');a.href=r.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open Paper Source ↗';row.append(a)}
+ body.append(row);
  }status()
  }
  let timer;$('input').oninput=()=>{clearTimeout(timer);timer=setTimeout(refresh,150)};$('.role').onchange=refresh;modeControl.onchange=()=>{facet=null;app.writeUrlHash({dest:'evidence',sub:'papers',subset:subsets[modeControl.selectedIndex]});refresh()};refresh()
@@ -119,13 +143,14 @@ async function resources(root,app){
  function card(title,note,formats){
  const box=document.createElement('article');box.innerHTML='<h3></h3><p></p>';box.firstChild.textContent=title;box.lastChild.textContent=note;
  box.append(btn('Download',()=>pick(title,formats)));root.lastChild.append(box)}
- card('Knowledge graph','40,324 nodes and 100,905 links. GraphML contains topology and types. The other formats include properties.',Object.fromEntries(['GraphML','CSV','TSV','JSONL','SQLite'].map((x,i)=>[x,zip(['graphml','graph-csv','graph-tsv','graph-jsonl','sqlite'][i])])));
+ const graph=document.createElement('article');
+ graph.innerHTML='<h3>Complete knowledge graph</h3><p>40,324 nodes and 100,905 relationships. Includes all pages and properties, regardless of filters.</p>';
+ graph.append(btn('Download full KG',()=>graphDownload(app)));root.lastChild.append(graph);
  card('Ontology','Classes, relations, checks and field definitions. JSON preserves the full hierarchy.',{JSON:docs+'Ontology.json','CSV tables':zip('ontology-tables'),'Guide · Markdown':docs+'Ontology_Guide.md'});
- card('Paper catalog','211 records with identifiers, study characteristics and assessment status.',{CSV:'analysis/papers_flat.csv',JSON:'analysis/papers_catalog.json','Registry · JSONL':'registry.jsonl','Registry · gzip':'registry.jsonl.gz'});
  card('Extracted evidence','Per-paper annotations or five tables of assertions, passages, metrics, relations and entities.',{'JSON per paper':zip('annotations'),'CSV tables':zip('extractions')});
  card('Extraction schema','Field definitions and reference notes.',{'Schema · JSON':docs+'Extraction_Schema.json','Knowledge base · Markdown':docs+'Knowledge_Base.md'});
  card('Audit and simulations','Check definitions, statistics and the two sets of 100 fits.',{'Trajectory data · CSV':'analysis/trajectory_200.csv','Summary · JSON':'analysis/trajectory_summary.json','By year · CSV':'analysis/e6_audit_by_year.csv','Modules · CSV':'analysis/ca4_module_vs_eq.csv','Coding rules · CSV':'analysis/e5_coding_rules.csv','Simulations · JSON':'analysis/simulation_benchmarks.json','Agreement · CSV':'analysis/e12_panel_agreement.csv','Defects · CSV':'analysis/e13_seeded_defects.csv'});
- card('Public release','Original dataset package, documentation and integrity checks.',{'ZIP':zip('ava-public-dataset-v2.0'),'Manifest · JSON':'analysis/download_manifest.json','Dictionary · Markdown':'analysis/DATA_DICTIONARY.md','Terms · Markdown':'analysis/TERMS.md'});
+ card('Documentation','Graph checksums and research documentation.',{'Manifest · JSON':'analysis/download_manifest.json','Dictionary · Markdown':'analysis/DATA_DICTIONARY.md','Terms · Markdown':'analysis/TERMS.md'});
  const library=document.createElement('article');library.innerHTML='<h3>Paper figures and equations</h3><p>Browse 26 figures and 15 equations in v16. Select an item to view it or save the original.</p>';
  library.append(btn('Browse figures',()=>location.assign('./paper.html?v=16&figure=1')),btn('Browse equations',()=>location.assign('./paper.html?v=16&equation=1')),btn('Download',()=>pick('Paper collection',{'Figures · ZIP':zip('ava-v16-figures'),'Equations · LaTeX':'downloads/ava-v16-equations.tex'})));root.lastChild.append(library);
  const chart=app.discoverTools.lastChart;

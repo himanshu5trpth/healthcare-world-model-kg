@@ -259,7 +259,7 @@ export class EvaluateAndResourcesView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 2 · Interactive Ten-Slot Architecture & Contract Composer'),
+          h('div', { class: 'ava-sec-kicker' }, 'Interactive Ten-Slot Architecture & Contract Composer'),
           h('h2', { class: 'ava-sec-title' }, 'Build Your Own World Model: Verify Timing, Units & Authority Contracts Live'),
           h(
             'p',
@@ -368,7 +368,7 @@ export class EvaluateAndResourcesView {
               }
             },
           },
-          'Transfer Blueprint to Tool 9: Review Your Architecture →'
+          'Review this blueprint →'
         ),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [
           h(
@@ -454,7 +454,7 @@ export class EvaluateAndResourcesView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 9 · Structured Epistemic & Governance Diagnostic'),
+          h('div', { class: 'ava-sec-kicker' }, 'Structured Epistemic & Governance Diagnostic'),
           h('h2', { class: 'ava-sec-title' }, 'Review Your Architecture Against AVA-v10 Requirements'),
           h(
             'p',
@@ -481,7 +481,7 @@ export class EvaluateAndResourcesView {
         }),
       ]),
       ...REVIEW_QUESTIONS.map((q, idx) =>
-        h('div', { style: 'padding:10px 0;border-bottom:1px solid var(--obs-border);' }, [
+        h('div', { id:'check-'+q.id, style: 'padding:10px 0;border-bottom:1px solid var(--obs-border);' }, [
           h('div', { style: 'font-family:var(--font-mono);font-size:10.5px;color:var(--obs-signal);font-weight:700;' }, `${idx + 1}. ${q.pillar}`),
           h('div', { style: 'font-weight:600;font-size:13px;margin:3px 0 6px;' }, q.question),
           h('div', { style: 'font-size:11.5px;color:var(--obs-ink-secondary);margin-bottom:8px;' }, `Why AVA checks this: ${q.ruleRef}`),
@@ -513,20 +513,13 @@ export class EvaluateAndResourcesView {
     // Live Diagnostic Report Column
     const repCol = h('section', { class: 'ava-card' }, [
       h('h3', { style: 'margin:0 0 8px;font-family:var(--font-display);font-size:18px;' }, 'AVA Diagnostic Report'),
-      h('div', { class: 'ava-callout ava-callout-warn', style: 'font-size:11.5px;' },
-        'Scope Disclaimer: This diagnostic evaluates specification alignment with AVA-v10. It is NOT regulatory clearance, medical-device certification, or authorization for patient care.'
-      ),
-      h('div', { class: 'ava-callout ava-callout-info' }, [
-        h('strong', { style: 'display:block;margin-bottom:3px;' }, 'Permitted Output Ceiling:'),
-        diag.permittedOutputs,
-      ]),
+      this.diagnosticDetail('Scope','This checks your answers against AVA. It does not authorize patient care.',[], 'ava-callout-warn'),
+      this.diagnosticDetail('Permitted output ceiling',diag.permittedOutputs,
+        ['filtration','units','horizon','calibration','estimand','identification','support','planner','hard_guard','snapshot_approval','drift_monitor'],'ava-callout-info'),
       this.renderDiagList('Confirmed Gaps / Blocking Failures', diag.blockingGaps, 'ava-callout-err'),
       this.renderDiagList('Unresolved / Unknown Assumptions to Audit', diag.unresolvedUnknowns, 'ava-callout-warn'),
       this.renderDiagList('Recommended Empirical Validation Tests', diag.validationTests, 'ava-callout'),
-      h('div', { class: 'ava-callout' }, [
-        h('strong', { style: 'display:block;margin-bottom:3px;' }, 'Operational Authority Limits:'),
-        diag.authorityLimit,
-      ]),
+      this.diagnosticDetail('Operational authority limits',diag.authorityLimit,['snapshot_approval','hard_guard'],''),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;' }, [
         h(
           'button',
@@ -555,11 +548,35 @@ export class EvaluateAndResourcesView {
     container.appendChild(wrap);
   }
 
-  renderDiagList(title, items, cls) {
-    if (!items.length) return null;
-    return h('div', { class: `ava-callout ${cls}` }, [
-      h('strong', { style: 'display:block;margin-bottom:4px;' }, `${title} (${items.length})`),
-      h('ul', { style: 'margin:0;padding-left:18px;font-size:12px;' }, items.map((it) => h('li', {}, it))),
+  diagnosticDetail(title,text,ids,cls) {
+    const checks=REVIEW_QUESTIONS.filter(q=>ids.includes(q.id.slice(2)));
+    const detail=h('details',{class:'ava-callout '+cls},[
+      h('summary',{style:'cursor:pointer;white-space:normal;'},[
+        h('strong',{},title+' · Details'),h('span',{style:'display:block;margin-top:5px'},text)
+      ]),
+      ...checks.map(q=>h('div',{style:'margin-top:12px'},[
+        h('strong',{},q.pillar+' — '+(this.reviewAnswers[q.id]||'unknown')),
+        h('p',{},q.question),h('p',{},q.ruleRef),
+        h('button',{type:'button',class:'btn btn-sm btn-ghost',onClick:()=>{
+          const check=document.getElementById('check-'+q.id);
+          check?.scrollIntoView({block:'center'});
+          check?.querySelector('[aria-checked=true],button')?.focus({preventScroll:true});
+        }},'Review answer')
+      ])),
+      !checks.length?h('p',{},'This is a self-assessment. It does not test the system, verify clinical outcomes, certify a device or provide regulatory clearance.'):null
+    ]);
+    return detail;
+  }
+
+  renderDiagList(title,items,cls) {
+    if(!items.length)return null;
+    const tests=[['dual-timestamp','filtration'],['split-conformal','horizon','calibration'],['exchangeability','identification'],['mismatched-dynamics','support','planner'],['single-use','snapshot_approval','drift_monitor']];
+    return h('section',{},[h('strong',{},title+' ('+items.length+')'),
+      ...items.map((text,i)=>{
+        const q=REVIEW_QUESTIONS.find(item=>text.endsWith(item.question));
+        const ids=q?[q.id.slice(2)]:tests.find(([key])=>text.includes(key))?.slice(1)||[];
+        return this.diagnosticDetail(q?q.pillar:'Test '+(i+1),q?q.question:text,ids,cls);
+      })
     ]);
   }
 
@@ -619,9 +636,8 @@ export class EvaluateAndResourcesView {
 
   async renderResourcesHub(container) {
     clearChildren(container);
-    const [dlManifest, catalog, formulas, appraisal, e13Rows] = await Promise.all([
+    const [dlManifest, formulas, appraisal, e13Rows] = await Promise.all([
       AVADataStore.getDownloadManifest(),
-      AVADataStore.getPapersCatalog(),
       AVADataStore.getFormulas(),
       AVADataStore.getInternalAppraisal(),
       AVADataStore.getAggregateTable('e13_seeded_defects.csv'),
@@ -633,11 +649,11 @@ export class EvaluateAndResourcesView {
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
           h('div', { class: 'ava-sec-kicker' }, 'Public Research Archive · Checksums · Reconciled Specifications'),
-          h('h2', { class: 'ava-sec-title' }, 'AVA Public Dataset v2.0.0, Filtered Exporter & Governance Reference'),
+          h('h2', { class: 'ava-sec-title' }, 'Complete knowledge graph and checksums'),
           h(
             'p',
             { class: 'ava-sec-lead' },
-            'Download the byte-deterministic public analysis archive (verified free of copyrighted PDFs, private workbooks, individual human appraisal ratings, local paths, and API keys) or export custom filtered subsets directly in your browser.'
+            'The ZIP contains all 40,324 nodes and 100,905 relationships in two CSV files. Join subject_id and object_id to the node id.'
           ),
         ]),
         h(
@@ -663,14 +679,12 @@ export class EvaluateAndResourcesView {
         ]),
         h('div', { class: 'ava-stat-row', style: 'margin-bottom:10px;' }, [
           h('div', { class: 'ava-stat-box' }, [
-            h('div', { class: 'ava-stat-label' }, 'Paper Registry / Analyzed'),
-            h('div', { class: 'ava-stat-value' }, `${dlManifest.counts.registered_records} / ${dlManifest.counts.analyzed_records}`),
-            h('div', { class: 'ava-stat-note' }, '116 non-analyzed kept null'),
+            h('div', { class: 'ava-stat-label' }, 'Nodes'),
+            h('div',{class:'ava-stat-value'},'40,324'),
           ]),
-          h('div', { class: 'ava-stat-box' }, [
-            h('div', { class: 'ava-stat-label' }, 'Paired Trajectory Runs'),
-            h('div', { class: 'ava-stat-value' }, `${dlManifest.counts.trajectory_rows}`),
-            h('div', { class: 'ava-stat-note' }, '200 fits × 3 stopping rules'),
+          h('div',{class:'ava-stat-box'},[
+            h('div',{class:'ava-stat-label'},'Relationships'),
+            h('div',{class:'ava-stat-value'},'100,905'),
           ]),
           h('div', { class: 'ava-stat-box' }, [
             h('div', { class: 'ava-stat-label' }, 'Archive Size'),
@@ -690,7 +704,7 @@ export class EvaluateAndResourcesView {
               download: dlManifest.archive_filename,
               class: 'btn btn-sm btn-accent',
             },
-            '⬇ Download Full v2.0.0 ZIP'
+            '⬇ Download complete graph (CSV ZIP)'
           ),
           h(
             'button',
@@ -709,110 +723,6 @@ export class EvaluateAndResourcesView {
         h('p', { class: 'hint-note', style: 'margin:10px 0 0;' },
           'Note: The full 40,324-node / 100,905-edge knowledge graph JSONL files live under site/data/graph/ with checksums in snapshot-manifest.json. Legacy website-data.zip (v1 5-CSV bundle) is credited as provenance only and superseded by trajectory_200.csv.'
         ),
-      ])
-    );
-
-    // Filtered Public Allowlist Exporter
-    const matchingRecs = catalog.records.filter((r) => {
-      if (this.exportFilter.subset === 'analyzed_95' && !r.in_analyzed_95) return false;
-      if (this.exportFilter.capability !== 'all' && r.capability_level !== this.exportFilter.capability) return false;
-      if (this.exportFilter.actionConditionedOnly && !r.audit?.main?.['dynamics.action_conditioned']) return false;
-      return true;
-    });
-
-    topGrid.appendChild(
-      h('section', { class: 'ava-card' }, [
-        h('h3', { style: 'margin:0 0 8px;font-family:var(--font-display);font-size:18px;' }, 'Filtered Public Corpus Exporter'),
-        h('p', { style: 'margin:0 0 12px;font-size:12.5px;color:var(--obs-ink-secondary);' },
-          'Slice the allowlisted paper catalog while preserving string IDs (001, A20, B080) and null semantics.'
-        ),
-        h('div', { class: 'ava-grid-2' }, [
-          h('div', { class: 'ava-field' }, [
-            h('label', { for: 'exp-subset' }, 'Denominator Subset'),
-            h(
-              'select',
-              {
-                id: 'exp-subset',
-                class: 'ava-select',
-                onChange: (e) => {
-                  this.exportFilter.subset = e.target.value;
-                  this.renderResourcesHub(container);
-                },
-              },
-              [
-                h('option', { value: 'analyzed_95', selected: this.exportFilter.subset === 'analyzed_95' }, '95 Analyzed Records'),
-                h('option', { value: 'all_211', selected: this.exportFilter.subset === 'all_211' }, 'All 211 Registered Records'),
-              ]
-            ),
-          ]),
-          h('div', { class: 'ava-field' }, [
-            h('label', { for: 'exp-cap' }, 'Capability Filter'),
-            h(
-              'select',
-              {
-                id: 'exp-cap',
-                class: 'ava-select',
-                onChange: (e) => {
-                  this.exportFilter.capability = e.target.value;
-                  this.renderResourcesHub(container);
-                },
-              },
-              ['all', 'L0', 'L1', 'L2', 'L3', 'L4'].map((c) =>
-                h('option', { value: c, selected: this.exportFilter.capability === c }, c === 'all' ? 'All Levels' : c)
-              )
-            ),
-          ]),
-        ]),
-        h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:12.5px;margin-bottom:14px;cursor:pointer;' }, [
-          h('input', {
-            type: 'checkbox',
-            checked: this.exportFilter.actionConditionedOnly,
-            onChange: (e) => {
-              this.exportFilter.actionConditionedOnly = e.target.checked;
-              this.renderResourcesHub(container);
-            },
-          }),
-          'Action-conditioned transitions only (main rule)',
-        ]),
-        h('div', { class: 'ava-callout ava-callout-info', style: 'font-family:var(--font-mono);font-size:12px;' },
-          `Matching allowlisted records ready to export: ${matchingRecs.length}`
-        ),
-        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn btn-sm btn-accent',
-              onClick: () => {
-                triggerDownload(JSON.stringify(matchingRecs, null, 2), `ava-filtered-papers-${matchingRecs.length}.json`);
-              },
-            },
-            `Download Filtered JSON (${matchingRecs.length})`
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn btn-sm btn-ghost',
-              onClick: () => {
-                const header = 'paper_record_id,year,in_analyzed_95,capability_level,readiness_rung,n_modules,n_checks,source_url,title';
-                const lines = matchingRecs.map((r) => [
-                  r.paper_record_id,
-                  r.year,
-                  r.in_analyzed_95 ? '1' : '0',
-                  r.capability_level ?? '',
-                  r.readiness_rung ?? '',
-                  r.n_modules ?? '',
-                  r.n_checks ?? '',
-                  `"${(r.source_url || '').replace(/"/g, '""')}"`,
-                  `"${(r.title || '').replace(/"/g, '""')}"`,
-                ].join(','));
-                triggerDownload([header, ...lines].join('\n'), `ava-filtered-papers-${matchingRecs.length}.csv`, 'text/csv;charset=utf-8');
-              },
-            },
-            `Download Filtered CSV (${matchingRecs.length})`
-          ),
-        ]),
       ])
     );
 
@@ -850,7 +760,7 @@ export class EvaluateAndResourcesView {
     wrap.appendChild(
       h('details', { class: 'ava-card', style: 'margin-bottom:16px;' }, [
         h('summary', { style: 'cursor:pointer;font-weight:700;font-size:14px;' },
-          `Inspect All ${dlManifest.members.length} Allowlisted Files & SHA-256 Checksums Inside ${dlManifest.archive_filename}`
+          `Inspect All ${dlManifest.members.length} Graph Tables & SHA-256 Checksums Inside ${dlManifest.archive_filename}`
         ),
         h('div', { class: 'ava-table-wrap', style: 'margin-top:10px;' }, [
           h('table', { class: 'ava-table tabular-num' }, [

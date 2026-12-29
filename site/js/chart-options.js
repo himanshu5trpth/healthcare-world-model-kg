@@ -29,6 +29,8 @@ export function world(parent,output){
    }
    try{
     await Plotly.newPlot(area,[{type:'choropleth',locations:list.map(r=>r[0].toUpperCase()),z:list.map(r=>Number(r[1])),colorscale:'Teal'}],{geo:{projection:{type:'natural earth'}},margin:{l:0,t:10,r:0,b:0}},{responsive:true,displaylogo:false});
+    const value=output.querySelector('.map-value')||document.createElement('p');value.className='map-value';output.append(value);
+    area.on('plotly_click',e=>{const p=e.points[0];value.textContent=p.location+' = '+p.z+' · Source: your pasted country values'})
    }catch{area.textContent='Map boundaries could not load. Check the connection and try again.'}
   },250)
  }

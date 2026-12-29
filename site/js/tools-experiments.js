@@ -309,7 +309,7 @@ export class ExperimentsToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 1 · Adversarial Fault-Injection Testbench'),
+          h('div', { class: 'ava-sec-kicker' }, 'Adversarial Fault-Injection Testbench'),
           h('h2', { class: 'ava-sec-title' }, 'Break the Architecture: Guarded AVA Circuit vs. Bypassed Baseline'),
           h(
             'p',
@@ -424,9 +424,13 @@ export class ExperimentsToolsView {
               'div',
               {},
               activeList.map((f) =>
-                h('div', { class: 'ava-callout ava-callout-err' }, [
+                h('button', { type:'button', class: 'ava-callout ava-callout-err',
+                  style:'display:block;width:100%;text-align:left;cursor:pointer;font-family:inherit;white-space:normal;',
+                  onClick:()=>this.onNavigateCase(f.caseId)
+                }, [
                   h('strong', { style: 'display:block;margin-bottom:3px;' }, `${f.label} (Violates ${f.invariant})`),
                   f.bypassedFailure,
+                  h('strong',{style:'display:block;margin-top:6px;text-decoration:underline;'},'Open walkthrough →'),
                 ])
               )
             ),
@@ -452,9 +456,13 @@ export class ExperimentsToolsView {
               'div',
               {},
               activeList.map((f) =>
-                h('div', { class: 'ava-callout ava-callout-ok' }, [
+                h('button', { type:'button', class: 'ava-callout ava-callout-ok',
+                  style:'display:block;width:100%;text-align:left;cursor:pointer;font-family:inherit;white-space:normal;',
+                  onClick:()=>this.onNavigateCase(f.caseId)
+                }, [
                   h('strong', { style: 'display:block;margin-bottom:3px;' }, `Intercepted at ${f.module}${f.safetyPoint ? ` (Safety Point ${f.safetyPoint})` : ''}`),
                   f.avaGuardResponse,
+                  h('strong',{style:'display:block;margin-top:6px;text-decoration:underline;'},'Open walkthrough →'),
                 ])
               )
             ),
@@ -481,7 +489,7 @@ export class ExperimentsToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 3 · Interactive Mathematical Laboratory'),
+          h('div', { class: 'ava-sec-kicker' }, 'Interactive Mathematical Laboratory'),
           h('h2', { class: 'ava-sec-title' }, 'Equation Playground: Live Substitution, Assumptions & Epistemic Depth'),
           h(
             'p',
@@ -913,7 +921,7 @@ export class ExperimentsToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 8 · Paired Trajectory Cohorts & Browser Web Worker Execution'),
+          h('div', { class: 'ava-sec-kicker' }, 'Paired Trajectory Cohorts & Browser Web Worker Execution'),
           h('h2', { class: 'ava-sec-title' }, 'Reproducibility Lab: 600-Row Benchmark vs. Live Client-Side Reruns'),
           h(
             'p',

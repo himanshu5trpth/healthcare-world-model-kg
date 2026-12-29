@@ -1517,6 +1517,32 @@ function findShortestPath(startIdx, endIdx) {
   };
 }
 
+// Ignore pagination, filters and the renderer's edge budget.
+function graphCSV(kind) {
+  if(nodes.length !== 40324 || edges.length !== 100905 || !displayLabel.length)return null;
+  const parts=['\ufeffrecord_type,class_id,label,id,paper,state,stage,subject_id,predicate_id,object_id,relationship_type,source_annotation,properties,provenance_evidence_ids,origin,domain,range,module_ids\r\n'];
+  let batch=[];
+  function quote(v){
+    let text=typeof v==='object' && v!==null?JSON.stringify(v):String(v??'');
+    if(/^\s*[=+@-]/.test(text)&&text!=='-')text="'"+text;
+    return '"'+text.replaceAll('"','""')+'"';
+  }
+  function add(row){
+    batch.push(row.map(quote).join(',')+'\r\n');
+    if(batch.length===512){parts.push(new Blob(batch));batch=[]}
+  }
+  if(kind!=='edges')nodes.forEach((n,i)=>add([
+    'node',n.class_id,displayLabel[i],n.id,nodePaperId[i]||(n.isCatalog?'Ontology':'-'),
+    nodeState[i]||'-',nodeStage[i]||'-','','','','',n.source_annotation,n.properties,
+    n.provenance_evidence_ids,n.origin,n.domain,n.range,n.module_ids
+  ]));
+  if(kind!=='nodes')edges.forEach(e=>add([
+    'relationship','','',e.id,extractPaperIdFromAnnotation(e.source_annotation),'','',e.subject_id,
+    e.predicate_id,e.object_id,e._isKg?'kg: meta':'Scientific',e.source_annotation,e.properties,'','','','',''
+  ]));
+  return new Blob([...parts,...batch],{type:'text/csv;charset=utf-8'});
+}
+
 function getTablePage(tab, page, pageSize) {
   const start = page * pageSize;
   const end = start + pageSize;
@@ -1642,6 +1668,8 @@ self.onmessage = async (ev) => {
     } else if (msg.type === 'findPath') {
       const result = findShortestPath(msg.startIdx, msg.endIdx);
       self.postMessage({ type: 'pathResult', result });
+    } else if (msg.type === 'kgCSV') {
+      self.postMessage({type:'kgCSV',kind:msg.kind,file:graphCSV(msg.kind)});
     } else if (msg.type === 'getTablePage') {
       const result = getTablePage(msg.tab, msg.page, msg.pageSize || 50);
       self.postMessage({ type: 'tablePage', result });

@@ -119,7 +119,7 @@ export class EvidenceToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 7 · Claim-to-Evidence Traceability & Inverse Paper Audit'),
+          h('div', { class: 'ava-sec-kicker' }, 'Claim-to-Evidence Traceability & Inverse Paper Audit'),
           h('h2', { class: 'ava-sec-title' }, 'Every Headline Claim Traced to Numerators, Denominators & Exclusions'),
           h(
             'p',
@@ -589,7 +589,7 @@ export class EvidenceToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 6 · Side-by-Side Evidence & Unknowns Matrix'),
+          h('div', { class: 'ava-sec-kicker' }, 'Side-by-Side Evidence & Unknowns Matrix'),
           h('h2', { class: 'ava-sec-title' }, 'Compare 2 to 5 Papers Across Capability, Readiness, Causal Gates & Governance'),
           h(
             'p',
@@ -805,7 +805,7 @@ export class EvidenceToolsView {
     wrap.appendChild(
       h('div', { class: 'ava-sec-header' }, [
         h('div', {}, [
-          h('div', { class: 'ava-sec-kicker' }, 'Tool 5 · Local-Only Provisional Paper Audit Workspace'),
+          h('div', { class: 'ava-sec-kicker' }, 'Local-Only Provisional Paper Audit Workspace'),
           h('h2', { class: 'ava-sec-title' }, 'Bring Your Own Paper (Zero Upload · Isolated from Curated 211 Corpus)'),
           h(
             'p',
