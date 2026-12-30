@@ -1,5 +1,5 @@
 import {paperSource} from './paper-links.js';
-import {install,renderStudio,helpButton} from './studio.js?v=ava30';
+import {install,renderStudio,helpButton} from './studio.js?v=ava31';
 /**
  * Main Application Coordinator for the AVA Interactive Research Companion Website
  * ("Answerability, Validity, and Authority for World Models That Advise").

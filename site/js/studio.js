@@ -1,11 +1,11 @@
 import {reviewFlag} from './ask.js';
 import {sheets,paperGrid} from './explorer.js?v=ava30';
-import {story} from './story.js?v=ava26';
+import {story} from './story.js?v=ava31';
 import {AVADataStore} from './data-store.js';
 const docs='documents/Healthcare_World_Model_';
 const help={
- stories:'Run a simulated case. Make a choice and follow it to the outcome. Watch the model trace a mistake and replay the corrected path.',
- cases:'Step through the same five decisions in detail. Inspect the rules, numbers and evidence behind each outcome.',
+ stories:'Follow one ICU patient through all three AVA decisions or choose one of five focused cases. Watch the model trace a mistake and replay the corrected path.',
+ cases:'Step through the five focused cases in detail. Inspect the rules, numbers and evidence behind each outcome.',
  blueprint:'Select a part of the diagram to see its supporting papers. Expand the globe to explore the connected records.',
  exploded:'Inspect each layer separately to see what it receives, checks and passes to the next layer.',
  papers:'Search all 211 records. Click a title to read its extracted data. Select two to five papers for a side-by-side comparison.',
