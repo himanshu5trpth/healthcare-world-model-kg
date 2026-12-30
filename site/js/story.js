@@ -1,4 +1,4 @@
-import {architectureStage} from './architecture-story.js';
+import {architectureStage} from './architecture-story.js?v=ava26';
 import {CASE_DEFINITIONS as cases} from './cases-engine.js';
 const scripts={
 icu:['Does treatment B cause harm?','In this simulation, 25% of patients given B died, compared with 14.4% given A. Clinicians gave B to 80% of severely ill patients and 20% of less ill patients. The model cannot see severity.','What should the report say?','B raises mortality by 10.6 percentage points.','The groups differ by 10.6 points. The treatment effect is unknown.','The planner rejects B. In the simulation, B actually reduces mortality by 6.5 percentage points when we compare like patients.','Sicker patients were more likely to receive B. The comparison mixes the effect of illness with the effect of treatment.','Report the observed difference as an association. Withhold a treatment ranking until the comparison is justified.','The reader sees both rates and why they cannot settle the choice. Neither treatment is ranked.'],
@@ -24,12 +24,17 @@ export function story(host,app,id,autoplay=false){
  const failed=branch(d.wrongPath.followRoute),fixed=branch(d.rightPath.validRoute),fork=prefix.length-1;
  host.innerHTML=`<section class="lab theater"><div class="row stories"></div><div class="stage">
  <aside><div class="eyebrow">Simulated case</div><h2></h2><p class="setup"></p><div class="answers"></div><details><summary>What happened</summary><ol></ol></details></aside>
- <div class="screen"><div class="row transport"><button class="run">▶ Run story</button><button class="pause" hidden>Pause</button><button class="advance" disabled>Next step</button><button class="restart">Restart</button><select aria-label="Playback speed"><option value="1">1×</option><option value="1.6">1.6×</option><option value="3">3×</option></select><progress aria-label="Story progress" max="1" value="0"></progress></div>
+ <div class="screen"><div class="row transport"><button class="run">▶ Run story</button><button class="pause" hidden>Pause</button><button class="advance" disabled>Next step</button><button class="restart">Restart</button><select aria-label="Playback speed"><option value="1">1×</option><option value="1.6">1.6×</option><option value="3">3×</option></select><progress aria-label="Story progress" max="1" value="0"></progress><span class="story-percent">0%</span></div>
  <div class="row lens"><strong class="step-label"></strong><button class="zoom-out" aria-label="Zoom out">−</button><button class="fit">Fit</button><button class="zoom-in" aria-label="Zoom in">+</button><button class="expand">Full screen</button></div><div class="scene" aria-live="polite"></div><div class="map" tabindex="0" aria-label="Architecture and active route"></div>
  </div></div></section>`;
  const root=host.firstChild,$=s=>root.querySelector(s),scene=$('.scene'),pause=$('.pause');
  $('h2').textContent=title;$('.setup').textContent=setup;
  $('.restart').onclick=()=>story(host,app,id);
+ const meter=$('progress');
+ function setProgress(value){
+  meter.value=value;
+  $('.story-percent').textContent=Math.round(value*100)+'%';
+ }
  let retracing=false;
  let paused=false,advance=false;
  $('.advance').onclick=()=>{advance=true};
@@ -65,7 +70,6 @@ export function story(host,app,id,autoplay=false){
    // Reserve the remaining steps for the chosen route, including traceback.
    const span=failed.length-1-fork;
    const offset=color==='back'?span+failed.length-1-i:color==='repair'&&retracing?2*span+i-fork:i-fork;
-   const meter=$('progress');
    const before=meter.value,target=color?0.4+0.6*offset/((retracing?2*span:0)+fixed.length-fork):0.4*(i+1)/prefix.length;
    meter.setAttribute('aria-label','Story progress');
    const frame=draw(path,i,color,prior,fork);
@@ -75,15 +79,15 @@ export function story(host,app,id,autoplay=false){
    const duration=i===fork&&back?3600:1750;
    if(!await wait(duration,t=>{
     frame?.(t);
-    meter.value=before+(target-before)*Math.min(1,t*1080/duration)
+    setProgress(before+(target-before)*Math.min(1,t*1080/duration))
    }))return false;
-   meter.value=target;
+   setProgress(target);
    if(i===to)return true
   }
  }
  async function replay(){
   $('.setup').textContent=fix;
-  if(await play(fixed,fork,fixed.length-1,'repair')){ $('progress').value=1;show('Correct outcome',win,[['Run again',()=>{story(host,app,id,true)}],['Detailed walkthrough',()=>app.navigateTo('architecture','cases',{story:id})]])}
+  if(await play(fixed,fork,fixed.length-1,'repair')){ setProgress(1);show('Correct outcome',win,[['Run again',()=>{story(host,app,id,true)}],['Detailed walkthrough',()=>app.navigateTo('architecture','cases',{story:id})]])}
  }
  async function note(head,body){show(head,body);return wait(Math.max(3800,body.length*55))}
  async function mistake(){
@@ -111,6 +115,11 @@ export function story(host,app,id,autoplay=false){
   overlay.className='lab decision-card';
   overlay.setAttribute('aria-labelledby','decision-title');
   overlay.innerHTML='<small>Simulated case · Your decision</small><h2 id="decision-title"></h2><p></p><div class="choices"></div><button class="leave">Restart case</button>';
+  const summary=overlay.querySelector('small');
+  summary.textContent='Your decision · '+$('.story-percent').textContent+' complete';
+  const decisionMeter=meter.cloneNode(true);
+  decisionMeter.style.cssText='width:100%;height:9px;accent-color:var(--obs-accent)';
+  summary.after(decisionMeter);
   overlay.querySelector('h2').textContent=q;
   overlay.querySelector('p').textContent=setup;
   for(const [answer,choose] of options){

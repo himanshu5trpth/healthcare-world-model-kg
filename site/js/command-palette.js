@@ -12,25 +12,24 @@ const STATIC_COMMANDS = [
   // Destinations
   { id: 'dest:graph', group: 'Destinations', title: 'Graph — 3D Knowledge Graph Workbench', subtitle: '40,324 nodes · 100,905 edges · 211 paper versions', keywords: 'globe sphere 3d network entry', action: { type: 'navigate', dest: 'graph' } },
   { id: 'dest:architecture', group: 'Destinations', title: 'Architecture — Ten-Module Blueprint & Failure Cases', subtitle: 'Interactive SVG diagram, Exploded Pillar View & 5 branching walkthroughs', keywords: 'diagram blueprint m1 m10 layers', action: { type: 'navigate', dest: 'architecture', subtool: 'blueprint' } },
-  { id: 'dest:evidence', group: 'Destinations', title: 'Evidence — Claims, Paper Comparison & Local PDF Audit', subtitle: '60/95 action-conditioned proof, 2–5 paper matrix, Bring Your Own Paper', keywords: 'corpus audit quotes pdf doi', action: { type: 'navigate', dest: 'evidence', subtool: 'claim-explorer' } },
-  { id: 'dest:discover', group: 'Destinations', title: 'Discover — Gap Explorer, Sensitivity & Custom Chart Builder', subtitle: 'Cross-filter 95 analyzed records, coding rules, and AI analysis export', keywords: 'gaps heatmap sensitivity charts plot', action: { type: 'navigate', dest: 'discover', subtool: 'gap-explorer' } },
+  { id: 'dest:evidence', group: 'Destinations', title: 'Evidence — Claims and paper comparison', subtitle: '60/95 action-conditioned proof, 2–5 paper matrix', keywords: 'corpus audit quotes pdf doi', action: { type: 'navigate', dest: 'evidence', subtool: 'claim-explorer' } },
+  { id: 'dest:discover', group: 'Destinations', title: 'Results & Charts — Gap Explorer, Sensitivity & Custom Chart Builder', subtitle: 'Cross-filter 95 analyzed records, coding rules, and AI analysis export', keywords: 'gaps heatmap sensitivity charts plot', action: { type: 'navigate', dest: 'discover', subtool: 'gap-explorer' } },
   { id: 'dest:experiments', group: 'Destinations', title: 'Experiments — Break Architecture, Equations & Reproducibility Lab', subtitle: 'Dual-circuit fault simulator, formula labs, and 600-row Web Worker reruns', keywords: 'math conformal pendulum worker formulas', action: { type: 'navigate', dest: 'experiments', subtool: 'break-architecture' } },
-  { id: 'dest:evaluate', group: 'Destinations', title: 'Evaluate — Build World Model & Review Your Architecture', subtitle: 'Slot composer with unit/timing contracts + AVA diagnostic report', keywords: 'composer questionnaire checklist diagnostic', action: { type: 'navigate', dest: 'evaluate', subtool: 'build-world-model' } },
+  { id: 'dest:evaluate', group: 'Destinations', title: 'Build & Review — Build World Model & Review Your Architecture', subtitle: 'Slot composer with unit/timing contracts + AVA diagnostic report', keywords: 'composer questionnaire checklist diagnostic', action: { type: 'navigate', dest: 'evaluate', subtool: 'build-world-model' } },
   { id: 'dest:resources', group: 'Destinations', title: 'Resources — Public Dataset v2.0.0 & Formula Reference', subtitle: 'SHA-256 verified ZIP archive, filtered exporter, appraisal transparency', keywords: 'download zip csv dataset sha256 terms', action: { type: 'navigate', dest: 'resources' } },
 
-  // All 10 Research Tools + Chart Builder + Tour
-  { id: 'tool:1', group: '10 Research Tools', title: 'Break the Architecture', subtitle: 'Inject look-ahead, confounding, thin support, horizon, drift, or stale approval', keywords: 'faults bypass guard dual circuit', action: { type: 'navigate', dest: 'experiments', subtool: 'break-architecture' } },
-  { id: 'tool:2', group: '10 Research Tools', title: 'Build Your Own World Model', subtitle: 'Compose M1–M10 slots with live unit (mg/dL vs mmol/L), timing & typing checks', keywords: 'compose builder slots contracts export svg', action: { type: 'navigate', dest: 'evaluate', subtool: 'build-world-model' } },
-  { id: 'tool:3', group: '10 Research Tools', title: 'Equation Playground', subtitle: 'Interactive formulas across Beginner, Researcher, and Mathematical depth tiers', keywords: 'math katex g-formula hoeffding lipschitz conformal drift', action: { type: 'navigate', dest: 'experiments', subtool: 'equation-playground' } },
-  { id: 'tool:4', group: '10 Research Tools', title: 'Research Gap Explorer', subtitle: 'Cross-filter capability L0–L4, world type, readiness R0–R8, and 18 checks', keywords: 'matrix heatmap missingness zero corpus', action: { type: 'navigate', dest: 'discover', subtool: 'gap-explorer' } },
-  { id: 'tool:5', group: '10 Research Tools', title: 'Bring Your Own Paper (Local PDF & Manual Audit)', subtitle: '100% client-side PDF extraction + provisional AVA assessment workspace', keywords: 'upload pdf arxiv doi local privacy ocr', action: { type: 'navigate', dest: 'evidence', subtool: 'bring-your-own-paper' } },
-  { id: 'tool:6', group: '10 Research Tools', title: 'Paper Comparison Matrix', subtitle: 'Compare 2–5 papers across capability, readiness, identification & governance', keywords: 'compare side by side table quotes', action: { type: 'navigate', dest: 'evidence', subtool: 'paper-comparison' } },
-  { id: 'tool:7', group: '10 Research Tools', title: 'Claim-to-Evidence Explorer', subtitle: 'Trace 60/95 split, numerators, 116 excluded IDs, Wilson CIs & inverse paper lookup', keywords: 'claims 60 95 denominator quotes proof', action: { type: 'navigate', dest: 'evidence', subtool: 'claim-explorer' } },
-  { id: 'tool:8', group: '10 Research Tools', title: 'Reproducibility Lab', subtitle: '600-row paired cohorts + live browser Web Worker forced-pendulum RFF calibration', keywords: 'trajectory_200 seeds 8100 8299 conformal python', action: { type: 'navigate', dest: 'experiments', subtool: 'reproducibility-lab' } },
-  { id: 'tool:9', group: '10 Research Tools', title: 'Review Your Architecture', subtitle: 'Structured diagnostic questionnaire accepting unknowns + exportable AVA report', keywords: 'audit checklist questionnaire readiness governance', action: { type: 'navigate', dest: 'evaluate', subtool: 'review-architecture' } },
-  { id: 'tool:10', group: '10 Research Tools', title: 'Sensitivity Analysis', subtitle: 'Toggle strict/main/lenient coding rules, year, collection & hypothetical causal screen', keywords: 'strict lenient 2026 fulltext wilson delta', action: { type: 'navigate', dest: 'discover', subtool: 'sensitivity-analysis' } },
-  { id: 'tool:chart', group: '10 Research Tools', title: 'Build a chart', subtitle: 'Plot paper features and simulation results', keywords: 'plot scatter bar heatmap 3d svg png', action: { type: 'navigate', dest: 'discover', subtool: 'chart-builder' } },
-  { id: 'tool:tour', group: '10 Research Tools', title: '100% Graph Coverage Tour & Searchable Table', subtitle: 'Deterministic 283-batch audit over all 40,324 nodes and 100,905 edges', keywords: 'coverage audit sweep batches', action: { type: 'navigate', dest: 'graph', subtool: 'tour' } },
+  // All Research Tools + Chart Builder + Tour
+  { id: 'tool:1', group: 'Research Tools', title: 'Break the Architecture', subtitle: 'Inject look-ahead, confounding, thin support, horizon, drift, or stale approval', keywords: 'faults bypass guard dual circuit', action: { type: 'navigate', dest: 'experiments', subtool: 'break-architecture' } },
+  { id: 'tool:2', group: 'Research Tools', title: 'Build Your Own World Model', subtitle: 'Compose M1–M10 slots with live unit (mg/dL vs mmol/L), timing & typing checks', keywords: 'compose builder slots contracts export svg', action: { type: 'navigate', dest: 'evaluate', subtool: 'build-world-model' } },
+  { id: 'tool:3', group: 'Research Tools', title: 'Equation Playground', subtitle: 'Interactive formulas across Beginner, Researcher, and Mathematical depth tiers', keywords: 'math katex g-formula hoeffding lipschitz conformal drift', action: { type: 'navigate', dest: 'experiments', subtool: 'equation-playground' } },
+  { id: 'tool:4', group: 'Research Tools', title: 'Research Gap Explorer', subtitle: 'Cross-filter capability L0–L4, world type, readiness R0–R8, and 18 checks', keywords: 'matrix heatmap missingness zero corpus', action: { type: 'navigate', dest: 'discover', subtool: 'gap-explorer' } },
+  { id: 'tool:6', group: 'Research Tools', title: 'Paper Comparison Matrix', subtitle: 'Compare 2–5 papers across capability, readiness, identification & governance', keywords: 'compare side by side table quotes', action: { type: 'navigate', dest: 'evidence', subtool: 'paper-comparison' } },
+  { id: 'tool:7', group: 'Research Tools', title: 'Claim-to-Evidence Explorer', subtitle: 'Trace 60/95 split, numerators, 116 excluded IDs, Wilson CIs & inverse paper lookup', keywords: 'claims 60 95 denominator quotes proof', action: { type: 'navigate', dest: 'evidence', subtool: 'claim-explorer' } },
+  { id: 'tool:8', group: 'Research Tools', title: 'Reproducibility Lab', subtitle: '600-row paired cohorts + live browser Web Worker forced-pendulum RFF calibration', keywords: 'trajectory_200 seeds 8100 8299 conformal python', action: { type: 'navigate', dest: 'experiments', subtool: 'reproducibility-lab' } },
+  { id: 'tool:9', group: 'Research Tools', title: 'Review Your Architecture', subtitle: 'Structured diagnostic questionnaire accepting unknowns + exportable AVA report', keywords: 'audit checklist questionnaire readiness governance', action: { type: 'navigate', dest: 'evaluate', subtool: 'review-architecture' } },
+  { id: 'tool:10', group: 'Research Tools', title: 'Sensitivity Analysis', subtitle: 'Toggle strict/main/lenient coding rules, year, collection & hypothetical causal screen', keywords: 'strict lenient 2026 fulltext wilson delta', action: { type: 'navigate', dest: 'discover', subtool: 'sensitivity-analysis' } },
+  { id: 'tool:chart', group: 'Research Tools', title: 'Build a chart', subtitle: 'Plot paper features and simulation results', keywords: 'plot scatter bar heatmap 3d svg png', action: { type: 'navigate', dest: 'discover', subtool: 'chart-builder' } },
+  { id: 'tool:tour', group: 'Research Tools', title: '100% Graph Coverage Tour & Searchable Table', subtitle: 'Deterministic 283-batch audit over all 40,324 nodes and 100,905 edges', keywords: 'coverage audit sweep batches', action: { type: 'navigate', dest: 'graph', subtool: 'tour' } },
 ];
 
 export class CommandPalette {
@@ -221,9 +220,9 @@ export class CommandPalette {
     const all = this.getAllItems();
 
     if (!q) {
-      // Show top curated mix: Destinations, 5 Cases, 10 Tools
+      // Show top curated mix: Destinations, 5 Cases, Tools
       this.filtered = all.filter((it) =>
-        it.group === 'Destinations' || it.group === '5 Failure & Repair Cases' || it.group === '10 Research Tools'
+        it.group === 'Destinations' || it.group === '5 Failure & Repair Cases' || it.group === 'Research Tools'
       );
     } else {
       const terms = q.split(/\s+/).filter(Boolean);
@@ -233,7 +232,7 @@ export class CommandPalette {
         if (terms.every((t) => hay.includes(t))) {
           let score = 0;
           if (it.title.toLowerCase().startsWith(q) || it.title.toLowerCase().includes(`[${q}]`)) score += 100;
-          if (it.group === 'Destinations' || it.group === '10 Research Tools') score += 30;
+          if (it.group === 'Destinations' || it.group === 'Research Tools') score += 30;
           if (it.group === '5 Failure & Repair Cases') score += 25;
           scored.push({ it, score });
         }

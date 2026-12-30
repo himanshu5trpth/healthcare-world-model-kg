@@ -1,6 +1,6 @@
 import {catalogView} from './paper-links.js';
 /**
- * Lazy Data Store, Live Claim Verifier, RFC-4180 CSV Parser, and Isolated BYOP Workspace.
+ * Lazy Data Store, Live Claim Verifier, and RFC-4180 CSV Parser.
  * Uses relative paths (`./data/analysis/...`) for GitHub Pages subpath compatibility.
  */
 
@@ -174,48 +174,3 @@ export const AVADataStore = {
     };
   },
 };
-
-// Isolated local-only Bring Your Own Paper workspace (never merges into the 211 curated corpus)
-const BYOP_STORAGE_KEY = 'ava_byop_provisional_workspace_v1';
-let memoryByopFallback = [];
-
-export function loadByopWorkspace() {
-  try {
-    const raw = globalThis.localStorage?.getItem(BYOP_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return memoryByopFallback;
-  }
-}
-
-export function saveByopEntry(entry) {
-  const current = loadByopWorkspace();
-  const safeEntry = {
-    ...entry,
-    workspaceOrigin: 'visitor_local_provisional',
-    curatedCorpusMember: false,
-    updatedAtIso: new Date().toISOString(),
-  };
-  const idx = current.findIndex((e) => e.localId === safeEntry.localId);
-  const next = idx >= 0 ? current.map((e, i) => (i === idx ? safeEntry : e)) : [safeEntry, ...current];
-  memoryByopFallback = next;
-  try {
-    globalThis.localStorage?.setItem(BYOP_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore storage quota errors; memory fallback remains active
-  }
-  return next;
-}
-
-export function deleteByopEntry(localId) {
-  const next = loadByopWorkspace().filter((e) => e.localId !== localId);
-  memoryByopFallback = next;
-  try {
-    globalThis.localStorage?.setItem(BYOP_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore
-  }
-  return next;
-}

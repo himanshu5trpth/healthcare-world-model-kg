@@ -1,6 +1,6 @@
 import {reviewFlag} from './ask.js';
 import {sheets,paperGrid} from './explorer.js';
-import {story} from './story.js';
+import {story} from './story.js?v=ava26';
 import {AVADataStore} from './data-store.js';
 const docs='documents/Healthcare_World_Model_';
 const help={
@@ -11,7 +11,6 @@ const help={
  papers:'Search all 211 records. Click a title to read its extracted data. Select two to five papers for a side-by-side comparison.',
  'claim-explorer':'Pick a finding to see which papers count toward it, which were excluded and why.',
  'paper-comparison':'Choose two to five papers. Compare reported features and change how much evidence is needed for a check to count.',
- 'bring-your-own-paper':'Open a PDF on your device. The tool finds possible clues. Check each quotation against the source before accepting it.',
  'gap-explorer':'Choose a model feature and see which papers also report a check for it. Missing documentation is a reason to investigate.',
  'sensitivity-analysis':'Change the group of papers or the evidence rule. See whether the finding changes when you count differently.',
  'legacy-chart':'Browse additional simulation and evidence tables.',
@@ -135,13 +134,14 @@ export function install(app,tools){
   };search.oninput();search.focus()
  });
  const items=Object.entries(tools).flatMap(([dest,list])=>list.map(x=>({...x,dest})));
+ const category=id=>({discover:'Results & Charts',evaluate:'Build & Review'})[id]||id;
  const open=(id)=>{const item=items.find(x=>x.id===id);app.navigateTo(item.dest,id)};
  document.querySelector('.ava-dest-bar').append(document.getElementById('instrument-island'));
  const directory=btn('Explore all tools',()=>{
  const box=popup('Find a tool');box.closest('dialog').classList.add('tool-finder');box.innerHTML='<input type="search" aria-label="Search tools" placeholder="Search by task or topic"><div class="tiles"></div>';
  const search=box.firstChild;search.focus();search.oninput=()=>{box.lastChild.replaceChildren();for(const item of items){
- if(!(item.dest+' '+item.label+' '+help[item.id]).toLowerCase().includes(search.value.toLowerCase()))continue;
- const card=document.createElement('article');card.innerHTML='<small></small><p></p>';card.firstChild.textContent=item.dest;card.lastChild.textContent=help[item.id];card.firstChild.after(btn(item.label,()=>{box.closest('dialog').close();open(item.id)}));box.lastChild.append(card)
+ if(!(category(item.dest)+' '+item.dest+' '+item.label+' '+help[item.id]).toLowerCase().includes(search.value.toLowerCase()))continue;
+ const card=document.createElement('article');card.innerHTML='<small></small><p></p>';card.firstChild.textContent=category(item.dest);card.lastChild.textContent=help[item.id];card.firstChild.after(btn(item.label,()=>{box.closest('dialog').close();open(item.id)}));box.lastChild.append(card)
  }if(!box.lastChild.children.length)box.lastChild.textContent='No matching tools. Try a shorter search.'};search.oninput()
  });
  directory.id='tool-directory';directory.className='btn btn-accent';

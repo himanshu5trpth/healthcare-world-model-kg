@@ -1,5 +1,5 @@
 import {paperSource} from './paper-links.js';
-import {install,renderStudio,helpButton} from './studio.js';
+import {install,renderStudio,helpButton} from './studio.js?v=ava26';
 /**
  * Main Application Coordinator for the AVA Interactive Research Companion Website
  * ("Answerability, Validity, and Authority for World Models That Advise").
@@ -9,7 +9,7 @@ import {install,renderStudio,helpButton} from './studio.js';
  *   (unselected by default, while honoring all legacy & new deep links first)
  * - 7 Primary Destinations: Graph, Architecture, Evidence, Discover, Experiments, Evaluate, Resources
  * - 5 Branching 8-State Failure-and-Repair Cases + Exploded Pillar Layer View
- * - All 10 Research Tools + Custom 2D/3D Chart Builder & Local AI Bundle + Public Dataset v2.0 Hub
+ * - All Research Tools + Custom 2D/3D Chart Builder & Local AI Bundle + Public Dataset v2.0 Hub
  * - Single-WebGL Contextual Graph Drawer ("Locate in graph") with exact prior view/camera/scroll return
  * - Browser-synced `prefers-color-scheme` theme (Auto / Light / Dark) + `⌘K / Ctrl+K` Command Palette
  */
@@ -27,9 +27,9 @@ import {
   bindSpotlightDelegation,
   runViewTransition,
 } from './ui-utils.js?v=ava22';
-import { CommandPalette } from './command-palette.js?v=ava22';
+import { CommandPalette } from './command-palette.js?v=ava26';
 import { CasesWorkbenchView } from './cases-view.js?v=ava22';
-import { EvidenceToolsView } from './tools-evidence.js?v=ava22';
+import { EvidenceToolsView } from './tools-evidence.js?v=ava26';
 import { DiscoverToolsView } from './tools-discover.js?v=ava22';
 import { ExperimentsToolsView } from './tools-experiments.js?v=ava22';
 import { EvaluateAndResourcesView } from './tools-evaluate.js?v=ava22';
@@ -47,7 +47,6 @@ const DESTINATION_SUBTOOLS = {
     {id:'papers',label:'Paper explorer'},
     { id: 'claim-explorer', label: 'Trace a claim · 211 papers' },
     { id: 'paper-comparison', label: 'Compare papers · 211' },
-    { id: 'bring-your-own-paper', label: 'Check a PDF' },
   ],
   discover: [
     { id: 'gap-explorer', label: 'Research Gap Explorer' },
@@ -416,7 +415,7 @@ class AVAObservatoryApp {
       ? dest
       : 'graph';
 
-    let resolvedSub = subtool;
+    let resolvedSub = validDest === 'evidence' && !DESTINATION_SUBTOOLS.evidence.some(item=>item.id===subtool) ? 'papers' : subtool;
     if (validDest === 'graph') {
       resolvedSub = subtool === 'tour' ? 'tour' : 'graph';
     } else if (!resolvedSub) {
@@ -593,9 +592,6 @@ class AVAObservatoryApp {
       if (sub === 'paper-comparison') {
         this.updateIslandStatus('Compare 2–5 of 211 papers');
         await this.evidenceTools.renderPaperComparison(host);
-      } else if (sub === 'bring-your-own-paper') {
-        this.updateIslandStatus('Bring Your Own Paper (Local Browser PDF Audit)');
-        this.evidenceTools.renderBringYourOwnPaper(host);
       } else {
         if (extra.claim) this.evidenceTools.selectClaim(extra.claim);
         this.updateIslandStatus('Trace a claim · 211 papers');
@@ -858,7 +854,7 @@ class AVAObservatoryApp {
     document.getElementById('btn-jump-cases')?.addEventListener('click', () => this.navigateTo('architecture', 'stories'));
     document.getElementById('btn-arch-open-cases')?.addEventListener('click', () => this.navigateTo('architecture', 'stories'));
 
-    // First-screen Right Dock: Mini-Architecture Module Pills, 5 Cases, and 10 Tools
+    // First-screen Right Dock: Mini-Architecture Module Pills, 5 Cases, and Tools
     document.querySelectorAll('[data-mini-mod]').forEach((pill) => {
       pill.addEventListener('click', () => {
         const modId = pill.dataset.miniMod;
