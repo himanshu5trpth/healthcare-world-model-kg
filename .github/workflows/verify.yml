@@ -1,0 +1,26 @@
+name: Verify research companion
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run website checks
+        shell: bash
+        run: |
+          mkdir verification
+          status=0
+          node --test --test-reporter=tap tools/*.mjs 2>&1 | tee verification/node.tap || status=1
+          python3 -m unittest discover -s tools -v 2>&1 | tee verification/python.log || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-${{ github.sha }}
+          path: verification/
+          retention-days: 14
