@@ -153,7 +153,11 @@ export function install(app,tools){
  flag.classList.add('btn','btn-xs','btn-ghost');
  document.getElementById('btn-interpret').before(flag);
  nav.append(legends);
- document.querySelector('.ava-header').append(nav);
+ const pin=document.createElement('span');
+ pin.className='pin-label';
+ pin.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 3l7 7-3 1-4 4-1 4-8-8 4-1 4-4zM9 15l-6 6"/></svg>Pinned shortcuts';
+ nav.prepend(pin);nav.ariaLabel='Pinned shortcuts';
+ document.querySelector('.ava-dest-bar').before(nav);
  for(const b of document.querySelectorAll('.dock-tool-btn[data-launch-sub], [data-launch-case]')){
  const id=b.dataset.launchSub||'stories';const wrap=document.createElement('div');wrap.className='help-pair';b.replaceWith(wrap);wrap.append(b,helpButton(id,b.firstElementChild.textContent))}
 }
@@ -252,7 +256,10 @@ async function resources(root,app){
  root.lastChild.prepend(promptCard);
  const library=document.createElement('article');library.innerHTML='<h3>Paper figures and equations</h3><p>Browse 26 figures and 15 equations in v16. Select an item to view it or save the original.</p>';
  library.append(btn('Browse figures',()=>location.assign('./paper.html?v=16&figure=1')),btn('Browse equations',()=>location.assign('./paper.html?v=16&equation=1')),btn('Download',()=>pick('Paper collection',{'Figures · ZIP':zip('ava-v16-figures'),'Equations · LaTeX':'downloads/ava-v16-equations.tex'})));root.lastChild.append(library);
- for(const title of ['Website test logs','Research paper · PDF']){
+ const report=document.createElement('article');
+ report.innerHTML='<h3>Website verification report</h3><p>20 tests passed · 29 December 2026</p><p>See what was tested, what the checks cover and how to reproduce them.</p><a href="./data/downloads/verification-report.txt" download>Download report · TXT</a>';
+ root.lastChild.append(report);
+ for(const title of ['Research paper · PDF']){
   const item=document.createElement('article');item.innerHTML='<h3></h3><small>Coming soon</small>';item.firstChild.textContent=title;root.lastChild.append(item)
  }
  const chart=app.discoverTools.lastChart;
