@@ -640,7 +640,7 @@ export class ExperimentsToolsView {
     // Depth-Tier Narrative
     mainCard.appendChild(
       h('div', { class: 'ava-callout' }, [
-        h('strong', { style: 'text-transform:capitalize;' }, `${this.depthTier} Explanation: `),
+        h('strong', { style: 'text-transform:capitalize;' }, 'Explanation: '),
         h(
           'span',
           { class: this.recallMode ? 'recall-masked' : '', onClick: (e) => e.currentTarget.classList.add('is-revealed') },
@@ -661,24 +661,81 @@ export class ExperimentsToolsView {
     const inp = this.labInputs;
     const rerender = () => this.renderEquationPlayground(container);
 
+    let refreshRisk;
     const slider = (label, key, min, max, step, unit = '') =>
       h('div', { class: 'ava-field' }, [
-        h('label', {}, `${label}: ${Number(inp[key]).toFixed(step < 0.05 ? 2 : step < 1 ? 1 : 0)}${unit}`),
+        h('label', {}, `${label}: ${Number(inp[key]).toFixed(step <= 0.05 ? 2 : step < 1 ? 1 : 0)}${unit}`),
         h('input', {
           type: 'range',
           min: String(min),
           max: String(max),
           step: String(step),
           value: String(inp[key]),
-          onChange: (e) => {
+          'aria-label': label,
+          [labId === 'lab_confounding' ? 'onInput' : 'onChange']: (e) => {
             inp[key] = Number(e.target.value);
-            rerender();
+            if (!refreshRisk) return rerender();
+            e.target.previousElementSibling.textContent = label + ': ' + inp[key].toFixed(2);
+            refreshRisk();
           },
         }),
       ]);
 
     if (labId === 'lab_confounding') {
-      const res = confoundingCalculator(inp);
+      const chart = h('section', {class:'ava-callout risk-chart', 'aria-label':'Simulated mortality comparison'});
+      chart.append(h('strong', {}, 'Simulated mortality'), h('div', {class:'risk-note'}, 'Select a bar to inspect the severity mix.'));
+      const pct = n => (100*n).toFixed(1)+'%';
+      const groups = [];
+      let selected;
+      const detail = h('div', {class:'risk-detail'});
+      const verdict = h('div', {role:'status'});
+      const warning = h('div', {class:'ava-callout ava-callout-warn',style:'margin:0;font-size:11.5px;'});
+      for (const [name, prefix] of [['Observed','observed'],['Severity-adjusted','adjusted']]) {
+        const delta = h('strong', {});
+        chart.append(h('div', {class:'risk-heading'}, [name,delta]));
+        const bars = ['Treated','Untreated'].map(label => {
+          const fill = h('span', {class:'risk-fill'});
+          const value = h('strong', {});
+          const button = h('button', {type:'button',class:'risk-bar'}, [
+            label,h('span',{class:'risk-track'},[fill]),value
+          ]);
+          button.onclick = () => {selected = selected===button ? null : button;refreshRisk()};
+          chart.append(button);
+          return {button,fill,value,label};
+        });
+        groups.push({name,prefix,delta,bars});
+      }
+      chart.append(h('div',{class:'risk-axis'},['0%',h('span',{},'50%'),h('span',{},'100%')]),detail);
+      refreshRisk = () => {
+        const res = confoundingCalculator(inp);
+        detail.hidden = !selected;
+        for (const {name,prefix,delta,bars} of groups) {
+          const adjusted = prefix==='adjusted';
+          const diff = adjusted ? res.adjustedEffect : res.observedContrast;
+          delta.textContent = (diff>0?'+':'')+(100*diff).toFixed(1)+' pp';
+          for (const {button,fill,value,label} of bars) {
+            const rate = res[prefix+label];
+            fill.style.width = (100*rate)+'%';
+            value.textContent = pct(rate);
+            button.setAttribute('aria-label',name+' · '+label+' · '+pct(rate));
+            button.setAttribute('aria-pressed',String(button===selected));
+            if (button!==selected) continue;
+            const treated = label==='Treated';
+            const high = inp.pHigh*(treated?inp.treatHigh:1-inp.treatHigh);
+            const low = (1-inp.pHigh)*(treated?inp.treatLow:1-inp.treatLow);
+            const mix = adjusted ? inp.pHigh : high/(high+low);
+            const hi = treated?inp.mortTreatHigh:inp.mortUntreatHigh;
+            const lo = treated?inp.mortTreatLow:inp.mortUntreatLow;
+            detail.textContent = name+' · '+label+' — '+pct(mix)+' high severity × '+pct(hi)+' mortality + '+pct(1-mix)+' low severity × '+pct(lo)+' mortality ≈ '+pct(rate);
+          }
+        }
+        verdict.className='ava-callout '+(res.signReversed?'ava-callout-err':'ava-callout-info');
+        verdict.replaceChildren(h('strong',{},res.signReversed?'The direction reverses. ':Math.min(Math.abs(res.observedContrast),Math.abs(res.adjustedEffect))<1e-9?'One or both comparisons show no difference. ':'The direction stays the same. '),
+          'Differences are treated minus untreated in percentage points (pp). Adjustment uses the same severity mix for both groups.',
+          h('div',{style:'margin-top:8px;'},'Id(q) = '+Number(res.idCertificate)+' · '+res.permittedLabel.replaceAll('_',' ')));
+        warning.textContent=res.epistemicWarning;
+      };
+      refreshRisk();
       return h('div', { style: 'margin-top:14px;' }, [
         h('div', { class: 'ava-grid-2' }, [
           h('div', {}, [
@@ -687,8 +744,10 @@ export class ExperimentsToolsView {
             slider('Treated Share in Low Severity', 'treatLow', 0.05, 0.95, 0.05),
             slider('Mortality (High Severity, Treated)', 'mortTreatHigh', 0.05, 0.80, 0.01),
             slider('Mortality (High Severity, Untreated)', 'mortUntreatHigh', 0.05, 0.80, 0.01),
+            verdict, warning,
           ]),
           h('div', {}, [
+            chart,
             h('div', { class: 'ava-callout', style: 'margin-bottom:10px;' }, [
               h('strong', { style: 'display:block;margin-bottom:6px;' }, 'Categorical Identification Premises (Never Scored Numerically)'),
               ...[
@@ -702,24 +761,13 @@ export class ExperimentsToolsView {
                     checked: Boolean(inp[k]),
                     onChange: (e) => {
                       inp[k] = e.target.checked;
-                      rerender();
+                      refreshRisk();
                     },
                   }),
                   lbl,
                 ])
               ),
             ]),
-            h('div', { class: `ava-callout ${res.signReversed ? 'ava-callout-err' : 'ava-callout-info'}` }, [
-              h('div', { class: 'tabular-num', style: 'font-family:var(--font-mono);font-size:12px;margin-bottom:4px;' },
-                `Observed Associational Risk: Treated ${(res.observedTreated * 100).toFixed(1)}% vs. Untreated ${(res.observedUntreated * 100).toFixed(1)}% (Δ = ${(res.observedContrast * 100).toFixed(1)} pp)`
-              ),
-              h('div', { class: 'tabular-num', style: 'font-family:var(--font-mono);font-size:12px;margin-bottom:6px;' },
-                `Severity-Adjusted g-Formula: Treated ${(res.adjustedTreated * 100).toFixed(1)}% vs. Untreated ${(res.adjustedUntreated * 100).toFixed(1)}% (Δ = ${(res.adjustedEffect * 100).toFixed(1)} pp)`
-              ),
-              h('strong', {}, res.signReversed ? '⚠ Sign Reversal Active! ' : 'Direction Aligned. '),
-              `Id(q) = ${res.idCertificate ? '1' : '0'} → Permitted Readout Label: ${res.permittedLabel}`,
-            ]),
-            h('div', { class: 'ava-callout ava-callout-warn', style: 'margin:0;font-size:11.5px;' }, res.epistemicWarning),
           ]),
         ]),
       ]);

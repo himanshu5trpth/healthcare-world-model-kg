@@ -31,7 +31,7 @@ import { CommandPalette } from './command-palette.js?v=ava26';
 import { CasesWorkbenchView } from './cases-view.js?v=ava22';
 import { EvidenceToolsView } from './tools-evidence.js?v=ava26';
 import { DiscoverToolsView } from './tools-discover.js?v=ava22';
-import { ExperimentsToolsView } from './tools-experiments.js?v=ava22';
+import { ExperimentsToolsView } from './tools-experiments.js?v=ava27';
 import { EvaluateAndResourcesView } from './tools-evaluate.js?v=ava22';
 
 const THEME_MODE_KEY = 'ava_theme_mode_v2';
