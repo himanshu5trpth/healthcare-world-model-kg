@@ -1,3 +1,4 @@
+import {experiments,horizons} from './experiments.js';
 import {reviewFlag} from './ask.js';
 import {sheets,paperGrid} from './explorer.js?v=ava30';
 import {story} from './story.js?v=ava31';
@@ -259,6 +260,11 @@ async function resources(root,app){
  const paper=document.createElement('article');
  paper.innerHTML='<h3>Research paper · PDF</h3><small>Coming soon</small>';
  root.lastChild.prepend(paper);
+ const code=document.createElement('article');
+ code.innerHTML='<h3>ICU forecasting experiments</h3><p>Choose from 17 experiments or get the full Python suite. No patient data.</p>';
+ code.append(btn('Download code',experiments),btn('Explore results',horizons));
+ paper.after(code);
+ if(new URLSearchParams(location.search).get('chart')==='horizon'&&!document.querySelector('.icu-dialog'))horizons();
  const chart=app.discoverTools.lastChart;
  if(chart)card('Your latest chart',chart.title,chart.formats);
  else card('Chart data','Open the live chart builder to choose axes and export a custom figure.',{'Open builder':()=>app.navigateTo('discover','chart-builder'),'Module counts · CSV':'analysis/ca4_module_vs_eq.csv','Benchmark data · JSON':'analysis/simulation_benchmarks.json'});
