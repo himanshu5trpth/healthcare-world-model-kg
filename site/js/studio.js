@@ -1,5 +1,5 @@
 import {reviewFlag} from './ask.js';
-import {sheets,paperGrid} from './explorer.js';
+import {sheets,paperGrid} from './explorer.js?v=ava30';
 import {story} from './story.js?v=ava26';
 import {AVADataStore} from './data-store.js';
 const docs='documents/Healthcare_World_Model_';
@@ -256,11 +256,9 @@ async function resources(root,app){
  root.lastChild.prepend(promptCard);
  const library=document.createElement('article');library.innerHTML='<h3>Paper figures and equations</h3><p>Browse 26 figures and 15 equations in v16. Select an item to view it or save the original.</p>';
  library.append(btn('Browse figures',()=>location.assign('./paper.html?v=16&figure=1')),btn('Browse equations',()=>location.assign('./paper.html?v=16&equation=1')),btn('Download',()=>pick('Paper collection',{'Figures · ZIP':zip('ava-v16-figures'),'Equations · LaTeX':'downloads/ava-v16-equations.tex'})));root.lastChild.append(library);
- const report=document.createElement('article');
- report.innerHTML='<h3>Website verification report</h3><p>20 tests passed · 29 December 2026</p><p>See what was tested, what the checks cover and how to reproduce them.</p><a href="./data/downloads/verification-report.txt" download>Download report · TXT</a>';
  const paper=document.createElement('article');
  paper.innerHTML='<h3>Research paper · PDF</h3><small>Coming soon</small>';
- root.lastChild.prepend(paper,report);
+ root.lastChild.prepend(paper);
  const chart=app.discoverTools.lastChart;
  if(chart)card('Your latest chart',chart.title,chart.formats);
  else card('Chart data','Open the live chart builder to choose axes and export a custom figure.',{'Open builder':()=>app.navigateTo('discover','chart-builder'),'Module counts · CSV':'analysis/ca4_module_vs_eq.csv','Benchmark data · JSON':'analysis/simulation_benchmarks.json'});

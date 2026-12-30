@@ -68,7 +68,7 @@ export async function paperGrid(host,selection,inspect,popup,onChange){
  present:'The paper meets the feature criteria.',partial:'The paper meets some criteria.',
  absent:'The paper gives evidence that the feature is absent.',not_reported:'The sources were checked, but the feature was not reported or captured in enough detail.',
  not_applicable:'This feature does not apply to the system.',unknown:'The available evidence is unclear.',
- conflicting:'The evidence points to different conclusions.',not_assessed:'There was not enough review to rate this feature, for example because the full text was unavailable.'
+ conflicting:'The evidence points to different conclusions.',not_assessed:'There was not enough review to rate this feature.'
  })){
   const item=el(keys,'div');item.style.borderLeft='4px solid '+colors[k];el(item,'strong',human(k)+' · ');counts.set(k,el(item,'b'));el(item,'p',meaning)
  }
