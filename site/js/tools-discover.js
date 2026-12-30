@@ -317,12 +317,13 @@ export class DiscoverToolsView {
       ])
     );
 
+    const moduleNames=['Data adapters','Encode and fuse','Current state','Candidate actions','Next state','Roll out futures','Score outcomes','Planner','Safety checks','Show and approve'];
     // Heatmap Matrix Table
     const table = h('table', { class: 'ava-table tabular-num' }, [
       h('thead', {}, [
         h('tr', {}, [
           h('th', { style: 'min-width:165px;' }, 'Row Stratum (n)'),
-          ...columns.map((c) => h('th', { title: c.fullLabel || c.label }, c.label)),
+          ...columns.map((c) => h('th', { title: c.fullLabel || c.label, style:'white-space:normal;min-width:102px' }, this.gapColMode==='modules_10' ? [c.label,h('div',{style:'font-weight:400;font-size:12px;line-height:1.3'},moduleNames[Number(c.id.slice(1))-1])] : c.label)),
         ]),
       ]),
       h(

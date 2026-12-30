@@ -40,6 +40,100 @@ export function install(app,tools){
  download.className='btn btn-xs btn-accent';
  document.querySelector('.table-toolbar').append(download);
  const nav=document.createElement('nav');nav.className='lab shortcuts';nav.ariaLabel='Quick access';
+ const legends=btn('Legends',()=>{
+  const box=popup('Legends and abbreviations');
+  const terms={
+  "Architecture": {
+    "AVA": "Answerability, validity and authority",
+    "A–D": "See, understand, plan, then check and approve",
+    "M1–M10": "Architecture modules",
+    "P1–P6": "Safety points",
+    "Id": "Identification gate for causal claims",
+    "Q0–Q4": "Query types, from current state to planning",
+    "φ": "Formal requirement",
+    "A": "See the released record",
+    "B": "Understand state and simulate outcomes",
+    "C": "Plan and compare options",
+    "D": "Human review and approval",
+    "Q0": "Summarize the current state",
+    "Q1": "Forecast under usual care",
+    "Q2": "Ask what happens under a specified action",
+    "Q3": "Compare treatment regimes",
+    "Q4": "Propose a plan subject to approval"
+  },
+  "Modules": {
+    "M1": "Data adapters and provenance",
+    "M2": "Observation encoders and fusion",
+    "M3": "State and belief-state service",
+    "M4": "Typed actions, schedules and support",
+    "M5": "Pluggable state dynamics and emission models",
+    "M6": "Rollout and predictive-query service",
+    "M7": "Outcome readouts and conditional causal reasoning",
+    "M8": "Replaceable planner or learned policy",
+    "M9": "Safety, security, privacy and runtime assurance",
+    "M10": "User interaction, evidence lifecycle and release governance"
+  },
+  "Papers and data": {
+    "001, A01, B001": "Paper IDs from the original, recommended and expanded collections. The prefixes identify collections, not grades.",
+    "n": "Number of records in the group",
+    "KG": "Knowledge graph",
+    "EHR": "Electronic health record",
+    "ICU": "Intensive care unit",
+    "CI": "Confidence interval",
+    "LLM": "Large language model",
+    "DOI": "Digital object identifier",
+    "CSV / TSV": "Comma- or tab-separated values",
+    "JSONL": "One JSON record per line"
+  },
+  "Capability": {
+    "L0": "Representation evaluated only",
+    "L1": "Temporal/successor-state prediction",
+    "L2": "Specified-action prediction",
+    "L3": "Matched alternative-action comparison",
+    "L4": "Model-coupled optimization/policy control",
+    "not_world_model": "No demonstrated world-model capability"
+  },
+  "Readiness": {
+    "R0": "Concept/position",
+    "R1": "Technical/simulation feasibility",
+    "R2": "Retrospective internal validation",
+    "R3": "External/multi-site validation",
+    "R4": "Human/expert evaluation",
+    "R5": "Prospective silent/shadow use",
+    "R6": "Prospective interventional/feasibility",
+    "R7": "Comparative effectiveness",
+    "R8": "Authorized use and post-release monitoring"
+  },
+  "Evidence gates": {
+    "G01": "Data, availability, provenance and leakage",
+    "G02": "State-transition prediction evidence",
+    "G03": "Multi-time prediction and supported horizon",
+    "G04": "Uncertainty and calibration acceptance",
+    "G05": "Action semantics and matched alternatives",
+    "G06": "Causal-effect interpretation",
+    "G07": "Model-coupled decision and exploitation assessment",
+    "G08": "Risk control and fail behavior",
+    "G09": "Transfer, subgroup and composition validation",
+    "G10": "Real human and physical-environment evaluation",
+    "G11": "Prospective workflow/patient utility",
+    "G12": "Release, governance and monitoring"
+  }
+};
+  const search=document.createElement('input');search.type='search';search.placeholder='Find a code or meaning';search.ariaLabel=search.placeholder;
+  const list=document.createElement('div');box.append(search,list);
+  search.oninput=()=>{
+   list.replaceChildren();
+   for(const [group,entries] of Object.entries(terms)){
+    const rows=Object.entries(entries).filter(([key,value])=>(group+' '+key+' '+value).toLowerCase().includes(search.value.trim().toLowerCase()));
+    if(!rows.length)continue;
+    const title=document.createElement('h3');title.textContent=group;list.append(title);
+    for(const [key,value] of rows){
+     const line=document.createElement('p'),code=document.createElement('strong');code.textContent=key;line.append(code,' · '+value);list.append(line)
+    }
+   }
+   if(!list.children.length)list.textContent='No matching terms.'
+  };search.oninput();search.focus()
+ });
  const items=Object.entries(tools).flatMap(([dest,list])=>list.map(x=>({...x,dest})));
  const open=(id)=>{const item=items.find(x=>x.id===id);app.navigateTo(item.dest,id)};
  document.querySelector('.ava-dest-bar').append(document.getElementById('instrument-island'));
@@ -58,6 +152,7 @@ export function install(app,tools){
  const flag=reviewFlag(()=>selection);
  flag.classList.add('btn','btn-xs','btn-ghost');
  document.getElementById('btn-interpret').before(flag);
+ nav.append(legends);
  document.querySelector('.ava-header').append(nav);
  for(const b of document.querySelectorAll('.dock-tool-btn[data-launch-sub], [data-launch-case]')){
  const id=b.dataset.launchSub||'stories';const wrap=document.createElement('div');wrap.className='help-pair';b.replaceWith(wrap);wrap.append(b,helpButton(id,b.firstElementChild.textContent))}
@@ -157,6 +252,9 @@ async function resources(root,app){
  root.lastChild.prepend(promptCard);
  const library=document.createElement('article');library.innerHTML='<h3>Paper figures and equations</h3><p>Browse 26 figures and 15 equations in v16. Select an item to view it or save the original.</p>';
  library.append(btn('Browse figures',()=>location.assign('./paper.html?v=16&figure=1')),btn('Browse equations',()=>location.assign('./paper.html?v=16&equation=1')),btn('Download',()=>pick('Paper collection',{'Figures · ZIP':zip('ava-v16-figures'),'Equations · LaTeX':'downloads/ava-v16-equations.tex'})));root.lastChild.append(library);
+ for(const title of ['Website test logs','Research paper · PDF']){
+  const item=document.createElement('article');item.innerHTML='<h3></h3><small>Coming soon</small>';item.firstChild.textContent=title;root.lastChild.append(item)
+ }
  const chart=app.discoverTools.lastChart;
  if(chart)card('Your latest chart',chart.title,chart.formats);
  else card('Chart data','Open the live chart builder to choose axes and export a custom figure.',{'Open builder':()=>app.navigateTo('discover','chart-builder'),'Module counts · CSV':'analysis/ca4_module_vs_eq.csv','Benchmark data · JSON':'analysis/simulation_benchmarks.json'});

@@ -25,7 +25,7 @@ const lanes={
 };
 const titles={start:'Health record',intake:'M1 · Data adapters',encoder:'M2 · Encode and fuse',belief:'M3 · Current state',action:'M4 · Candidate actions',dynamics:'M5 · Next-state model',rollout:'M6 · Roll out futures',causal:'M7 · Score outcomes',planner:'M8 · Planner',guard:'M9 · Safety checks',governance:'M10 · Show and approve',approval:'Approval check',drift:'Watch in use',end:'Response to clinician'};
 export function architectureStage(root){
- const map=root.querySelector('.map'),progress=root.querySelector('progress'),status=root.querySelector('.step-label');
+ const map=root.querySelector('.map'),status=root.querySelector('.step-label');
  map.innerHTML='<div class="arch-sheet"><img alt="Healthcare world model architecture with clinician, record and oversight" src="./assets/architecture/healthcare_world_model_architecture.svg"><svg viewBox="0 0 1177 465" aria-hidden="true"></svg></div>';
  const svg=map.querySelector('svg'),sheet=map.firstChild;
  let current,zoom=1;
@@ -44,8 +44,7 @@ export function architectureStage(root){
  return function draw(path,at,color,previous=-1,fork=0){
   const back=color==='back',key=path[at];map.dataset.mode=color;
   root.dataset.phase=color;
-  status.textContent=(at<0?'Ready':titles[key])+' · '+(at+1)+' / '+path.length;
-  progress.max=path.length;progress.value=at+1;svg.replaceChildren();current=bounds[key];
+  status.textContent=at<0?'Ready':titles[key];svg.replaceChildren();current=bounds[key];
   if(!current)return;
   const parts=[];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

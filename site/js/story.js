@@ -24,12 +24,13 @@ export function story(host,app,id,autoplay=false){
  const failed=branch(d.wrongPath.followRoute),fixed=branch(d.rightPath.validRoute),fork=prefix.length-1;
  host.innerHTML=`<section class="lab theater"><div class="row stories"></div><div class="stage">
  <aside><div class="eyebrow">Simulated case</div><h2></h2><p class="setup"></p><div class="answers"></div><details><summary>What happened</summary><ol></ol></details></aside>
- <div class="screen"><div class="row transport"><button class="run">▶ Run story</button><button class="pause" hidden>Pause</button><button class="advance" disabled>Next step</button><button class="restart">Restart</button><select aria-label="Playback speed"><option value="1">1×</option><option value="1.6">1.6×</option><option value="3">3×</option></select><progress aria-label="Route progress"></progress></div>
+ <div class="screen"><div class="row transport"><button class="run">▶ Run story</button><button class="pause" hidden>Pause</button><button class="advance" disabled>Next step</button><button class="restart">Restart</button><select aria-label="Playback speed"><option value="1">1×</option><option value="1.6">1.6×</option><option value="3">3×</option></select><progress aria-label="Story progress" max="1" value="0"></progress></div>
  <div class="row lens"><strong class="step-label"></strong><button class="zoom-out" aria-label="Zoom out">−</button><button class="fit">Fit</button><button class="zoom-in" aria-label="Zoom in">+</button><button class="expand">Full screen</button></div><div class="scene" aria-live="polite"></div><div class="map" tabindex="0" aria-label="Architecture and active route"></div>
  </div></div></section>`;
  const root=host.firstChild,$=s=>root.querySelector(s),scene=$('.scene'),pause=$('.pause');
  $('h2').textContent=title;$('.setup').textContent=setup;
  $('.restart').onclick=()=>story(host,app,id);
+ let retracing=false;
  let paused=false,advance=false;
  $('.advance').onclick=()=>{advance=true};
  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause'};
@@ -61,20 +62,32 @@ export function story(host,app,id,autoplay=false){
  async function play(path,from,to,color){
   for(let i=from;;i+=Math.sign(to-from)){
    const back=color==='back',prior=i===from?-1:i-Math.sign(to-from);
+   // Reserve the remaining steps for the chosen route, including traceback.
+   const span=failed.length-1-fork;
+   const offset=color==='back'?span+failed.length-1-i:color==='repair'&&retracing?2*span+i-fork:i-fork;
+   const meter=$('progress');
+   const before=meter.value,target=color?0.4+0.6*offset/((retracing?2*span:0)+fixed.length-fork):0.4*(i+1)/prefix.length;
+   meter.setAttribute('aria-label','Story progress');
    const frame=draw(path,i,color,prior,fork);
    const title=back?'Tracing the error back':color==='risk'?'Unchecked path':color==='repair'?'Corrected path':'Following the request';
    const reason=back?(i===fork?why:'Follow the red route back to the decision that allowed this outcome.'):steps[path[i]];
    show(title+' · '+$('.step-label').textContent,reason);
-   if(!await wait(i===fork&&back?3600:1750,frame))return false;
+   const duration=i===fork&&back?3600:1750;
+   if(!await wait(duration,t=>{
+    frame?.(t);
+    meter.value=before+(target-before)*Math.min(1,t*1080/duration)
+   }))return false;
+   meter.value=target;
    if(i===to)return true
   }
  }
  async function replay(){
   $('.setup').textContent=fix;
-  if(await play(fixed,fork,fixed.length-1,'repair'))show('Correct outcome',win,[['Run again',()=>{story(host,app,id,true)}],['Detailed walkthrough',()=>app.navigateTo('architecture','cases',{story:id})]])
+  if(await play(fixed,fork,fixed.length-1,'repair')){ $('progress').value=1;show('Correct outcome',win,[['Run again',()=>{story(host,app,id,true)}],['Detailed walkthrough',()=>app.navigateTo('architecture','cases',{story:id})]])}
  }
  async function note(head,body){show(head,body);return wait(Math.max(3800,body.length*55))}
  async function mistake(){
+  retracing=true;
   if(!await play(failed,fork,failed.length-1,'risk'))return;
   $('.setup').textContent=loss;
   show('What went wrong',why,[['Continue · Trace the error',trace]]);
@@ -82,8 +95,12 @@ export function story(host,app,id,autoplay=false){
  }
  async function trace(){
   if(!await play(failed,failed.length-1,fork,'back'))return;
-  if(!await note('The decision · '+({causal:'Score outcomes',intake:'Data adapters',rollout:'Roll out futures',action:'Candidate actions',governance:'Show and approve'})[d.forkComponent],bad)||!await note('Correct input',fix))return;
-  await replay()
+  $('.setup').textContent=bad;
+  show('Back at the decision',why,[['Continue · Use the correct answer',async()=>{
+   $('.setup').textContent=good;
+   if(await note('Correct input',fix))await replay()
+  }]]);
+  $('.answers button').focus();
  }
  draw(prefix,-1,'');show('Follow the request','The story pauses for your decision.');$('.run').onclick=async()=>{
   if(!await play(prefix,0,fork,''))return;

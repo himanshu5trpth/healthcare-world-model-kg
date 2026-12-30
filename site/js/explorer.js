@@ -61,14 +61,16 @@ export async function paperGrid(host,selection,inspect,popup,onChange){
  let frame;
  const legend=el(host,'section');legend.className='rating-key';
  el(legend,'h3','How to read the ratings');
- const keys=el(legend,'div');
+ const counts=new Map();
+ el(legend,'p','Counts cover visible paper–feature pairs. A pair with several ratings counts once under each applicable label.');
+ const keys=el(legend,'div');keys.className='rating-counts';
  for(const [k,meaning] of Object.entries({
  present:'The paper meets the feature criteria.',partial:'The paper meets some criteria.',
- absent:'The paper gives evidence that the feature is absent.',not_reported:'The paper does not report this feature. It may still be present.',
+ absent:'The paper gives evidence that the feature is absent.',not_reported:'The sources were checked, but the feature was not reported or captured in enough detail.',
  not_applicable:'This feature does not apply to the system.',unknown:'The available evidence is unclear.',
- conflicting:'The evidence points to different conclusions.',not_assessed:'The reviewers did not rate this feature.'
+ conflicting:'The evidence points to different conclusions.',not_assessed:'There was not enough review to rate this feature, for example because the full text was unavailable.'
  })){
-  const item=el(keys,'div');item.style.borderLeft='4px solid '+colors[k];el(item,'strong',human(k));el(item,'p',meaning)
+  const item=el(keys,'div');item.style.borderLeft='4px solid '+colors[k];el(item,'strong',human(k)+' · ');counts.set(k,el(item,'b'));el(item,'p',meaning)
  }
  el(legend,'p','A + combines ratings for different assessments in one paper. Select a rating to see the evidence. Select a column chart to filter papers.');
  const label=el(legend,'label','Coding rules for '),rules=el(label,'select'),guide=el(legend,'div');
@@ -147,6 +149,9 @@ export async function paperGrid(host,selection,inspect,popup,onChange){
   const columns=features.filter(f=>(!module.value||f.module_ids.includes(module.value))&&[f.id,f.label,...f.module_ids].join(' ').toLowerCase().includes(term));
   const fields=columns.map(f=>[f.id,f.label]).concat(fixed);
   const visible=rows.filter(r=>[...filters].every(([k,v])=>get(r,k)===v));
+  const totals=new Map();
+  for(const r of visible)for(const f of columns)for(const k of new Set(byId.get(r.paper_record_id)?.[f.id]||[]))totals.set(k,(totals.get(k)||0)+1);
+  for(const [k,node] of counts)node.textContent=(totals.get(k)||0).toLocaleString('en');
   visible.sort((a,b)=>dir*get(a,sort).localeCompare(get(b,sort),'en',{numeric:true}));
   clear.disabled=!filters.size&&!module.value&&!term;
   applied.replaceChildren();
