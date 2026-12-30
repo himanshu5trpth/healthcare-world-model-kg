@@ -258,10 +258,9 @@ async function resources(root,app){
  library.append(btn('Browse figures',()=>location.assign('./paper.html?v=16&figure=1')),btn('Browse equations',()=>location.assign('./paper.html?v=16&equation=1')),btn('Download',()=>pick('Paper collection',{'Figures · ZIP':zip('ava-v16-figures'),'Equations · LaTeX':'downloads/ava-v16-equations.tex'})));root.lastChild.append(library);
  const report=document.createElement('article');
  report.innerHTML='<h3>Website verification report</h3><p>20 tests passed · 29 December 2026</p><p>See what was tested, what the checks cover and how to reproduce them.</p><a href="./data/downloads/verification-report.txt" download>Download report · TXT</a>';
- root.lastChild.append(report);
- for(const title of ['Research paper · PDF']){
-  const item=document.createElement('article');item.innerHTML='<h3></h3><small>Coming soon</small>';item.firstChild.textContent=title;root.lastChild.append(item)
- }
+ const paper=document.createElement('article');
+ paper.innerHTML='<h3>Research paper · PDF</h3><small>Coming soon</small>';
+ root.lastChild.prepend(paper,report);
  const chart=app.discoverTools.lastChart;
  if(chart)card('Your latest chart',chart.title,chart.formats);
  else card('Chart data','Open the live chart builder to choose axes and export a custom figure.',{'Open builder':()=>app.navigateTo('discover','chart-builder'),'Module counts · CSV':'analysis/ca4_module_vs_eq.csv','Benchmark data · JSON':'analysis/simulation_benchmarks.json'});
