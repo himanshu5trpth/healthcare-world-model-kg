@@ -3,7 +3,12 @@ import {modes,many,multi,transform} from './chart-types.js';
 import {chooseFields,world} from './chart-options.js';
 const names={3:'Modules and checks',5:'Simulation tests',6:'Capability levels',7:'Audit of 95 records',8:'Coding rules',9:'Publication year',11:'Forecast horizons',12:'Planner sensitivity',13:'Simulation inference',14:'Two dynamics families',15:'Planner inference',16:'Audit inference',17:'World types',18:'Annotation agreement',19:'Translational evidence',20:'Decision utility',21:'Answer completeness',22:'Model panel'};
 const groups={'All 18':Object.keys(names).map(Number),'Evidence':[3,6,7,8,9,16,17,18,19],'Simulations':[5,11,12,13,14,15,20],'Model panel':[21,22]};
-const palette=['#388cde','#db764d','#11a285','#b77bd1','#cb9842','#6385a9','#dd5981'];
+const darkCharts=()=>document.documentElement.dataset.theme==='dark';
+const heatScale=()=>darkCharts()
+ ? [[0,'#152339'],[.35,'#185879'],[.7,'#218d9b'],[1,'#8cead4']]
+ : [[0,'#ecf5fc'],[.35,'#81c7d0'],[1,'#145994']];
+const scaled=t=>['heatmap','surface','histogram2d','histogram2dcontour','contour'].includes(t.type);
+const palette=()=>darkCharts()?['#78bbff','#ffa475','#48d6b5','#daa1fa','#f7c762','#acc1db','#ff8caf']:['#388cde','#db764d','#11a285','#b77bd1','#cb9842','#6385a9','#dd5981'];
 let plots;
 function library(){
  return plots??=new Promise((resolve,reject)=>{
@@ -130,7 +135,7 @@ async function plot(host,p,filename,rows){
   if(t.error_y){t.error_x=t.error_y;delete t.error_y}
  }
  for(const t of traces){
-  if(t.type==='heatmap')t.colorscale=[[0,'#ecf5fc'],[.35,'#81c7d0'],[1,'#145994']];
+  if(scaled(t))t.colorscale=heatScale();
   if(t.type==='scatter'&&!t.marker)t.marker={size:8,opacity:.78};
   if(t.type==='bar'&&t.text)t.textposition='none'
  }
@@ -159,7 +164,7 @@ async function plot(host,p,filename,rows){
  }
  const style=getComputedStyle(host),ink=style.color,bg=style.getPropertyValue('--obs-surface-1').trim()||'transparent';
  const axis=(label,log)=>({title:{text:label,standoff:12},automargin:true,gridcolor:'rgba(130,150,180,.21)',zerolinecolor:'#8595ae',...(log?{type:'log'}:{})});
- const layout={autosize:true,height:tall?Math.max(410,first.y.length*29+145):430,margin:{t:34,b:54,l:55,r:22},colorway:palette,font:{family:'system-ui',color:ink,size:12},paper_bgcolor:bg,plot_bgcolor:bg,legend:{orientation:'h',y:-.24},barmode:p.stack?'stack':'group',boxmode:'group',hoverlabel:{namelength:-1},xaxis:axis(p.horizontal?p.y:p.x,p.logX),yaxis:axis(p.horizontal?p.x:p.y,p.log)};
+ const layout={autosize:true,height:tall?Math.max(410,first.y.length*29+145):430,margin:{t:34,b:54,l:55,r:22},colorway:palette(),font:{family:'system-ui',color:ink,size:12},paper_bgcolor:bg,plot_bgcolor:bg,legend:{orientation:'h',y:-.24},barmode:p.stack?'stack':'group',boxmode:'group',hoverlabel:{namelength:-1},xaxis:axis(p.horizontal?p.y:p.x,p.logX),yaxis:axis(p.horizontal?p.x:p.y,p.log)};
  if(tall)layout.yaxis.autorange='reversed';
  if(p.labels){
   const axis3=k=>({title:{text:p[k]},tickvals:p.labels[k].map((_,i)=>i),ticktext:p.labels[k]});
@@ -228,7 +233,11 @@ export async function mount(host,sub,extra={},only){
   const theme=new MutationObserver(()=>{
    for(const node of root.querySelectorAll('.js-plotly-plot')){
     const style=getComputedStyle(root),bg=style.getPropertyValue('--obs-surface-1').trim();
-    Plotly.relayout(node,{'font.color':style.color,paper_bgcolor:bg,plot_bgcolor:bg})
+    if(!node.data)continue;
+    const layout={'font.color':style.getPropertyValue('--obs-ink').trim()||style.color,paper_bgcolor:bg,plot_bgcolor:bg,colorway:palette()};
+    const ids=node.data.flatMap((t,i)=>scaled(t)?[i]:[]);
+    if(ids.length)Plotly.update(node,{colorscale:[heatScale()]},layout,ids);
+    else Plotly.relayout(node,layout)
    }
   });
   theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

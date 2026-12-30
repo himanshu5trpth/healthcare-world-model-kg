@@ -2,7 +2,7 @@
 export function drawGroups(series,cfg,onPick){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('class','ava-exportable-chart');svg.setAttribute('viewBox','0 0 760 390');svg.setAttribute('aria-label',cfg.mode+' by '+cfg.xField);
- const ink=document.documentElement.dataset.theme==='dark'?'#d7e4f6':'#263750';
+ const ink='currentColor';
  const mark=(tag,attrs,txt,parent=svg)=>{
  const e=document.createElementNS(svg.namespaceURI,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;parent.append(e);return e};
  const label=(x,y,t,anchor='middle')=>mark('text',{x,y,fill:ink,'font-size':13,'text-anchor':anchor},t);

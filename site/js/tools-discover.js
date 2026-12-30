@@ -81,6 +81,14 @@ const CHART_PRESETS = [
   },
 ];
 
+function chartXml(svg){
+  const copy=svg.cloneNode(true);
+  const theme=getComputedStyle(svg);
+  copy.style.color=theme.getPropertyValue('--obs-ink').trim();
+  copy.style.setProperty('--obs-accent',theme.getPropertyValue('--obs-accent').trim());
+  return new XMLSerializer().serializeToString(copy);
+}
+
 export class DiscoverToolsView {
   constructor({ onLocateInGraph, onAnnounce }) {
     this.onLocateInGraph = onLocateInGraph;
@@ -919,7 +927,7 @@ export class DiscoverToolsView {
                 showToast('Switch to a 2D SVG chart mode or use PNG export for 3D canvas.', 'info');
                 return;
               }
-              const xml = new XMLSerializer().serializeToString(svgEl);
+              const xml = chartXml(svgEl);
               triggerDownload(xml, `ava-chart-${cfg.family}-${cfg.mode}.svg`, 'image/svg+xml;charset=utf-8');
             },
           }, 'Export SVG'),
@@ -1321,14 +1329,14 @@ export class DiscoverToolsView {
         const yi = yVals.indexOf(cell.y);
         const x = padL + xi * cw;
         const y = padT + yi * ch;
-        const alpha = cell.value === 0 ? 0.04 : 0.16 + 0.72 * (cell.value / maxV);
+        const alpha = cell.value === 0 ? 0.04 : 0.12 + 0.4 * (cell.value / maxV);
         const rect = svgEl('rect', {
           x: x + 1,
           y: y + 1,
           width: Math.max(4, cw - 2),
           height: Math.max(4, ch - 2),
           rx: 3,
-          fill: cell.value === 0 ? 'transparent' : `rgba(30, 77, 140, ${alpha.toFixed(2)})`,
+          fill: 'var(--obs-accent)', 'fill-opacity':alpha.toFixed(2),
           stroke: '#8CA1BF',
           'stroke-width': '0.8',
           style: 'cursor:pointer;',
@@ -1349,6 +1357,7 @@ export class DiscoverToolsView {
           'font-size': '10.5',
           fill: 'currentColor',
         });
+        txt.style.pointerEvents='none';
         txt.textContent = String(cell.value);
         svg.appendChild(txt);
       });
@@ -1379,7 +1388,7 @@ export class DiscoverToolsView {
       svg.appendChild(svgEl('line', { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: '#8CA1BF' }));
       svg.appendChild(svgEl('line', { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: '#8CA1BF' }));
 
-      const tickText=(x,y,t,anchor='middle')=>{const label=svgEl('text',{x,y,'font-size':11,fill:document.documentElement.dataset.theme==='dark'?'#dae6fa':'#324760','text-anchor':anchor});label.textContent=t;svg.appendChild(label)};
+      const tickText=(x,y,t,anchor='middle')=>{const label=svgEl('text',{x,y,'font-size':11,fill:'currentColor','text-anchor':anchor});label.textContent=t;svg.appendChild(label)};
       for(let i=0;i<=4;i++){
         const x=minX+(maxX-minX)*i/4,y=minY+(maxY-minY)*i/4;
         tickText(xPos(x),H-padB+18,+x.toPrecision(4));tickText(padL-7,yPos(y)+3,+y.toPrecision(4),'end')
@@ -1393,7 +1402,7 @@ export class DiscoverToolsView {
           cx: xPos(pt.x) + jx,
           cy: yPos(pt.y) + jy,
           r: '4.8',
-          fill: '#1E4D8C',
+          fill: 'var(--obs-accent)',
           opacity: '0.78',
           stroke: '#FFFFFF',
           'stroke-width': '1',
@@ -1427,14 +1436,14 @@ export class DiscoverToolsView {
 
     for(let i=0;i<=4;i++){
       const val=minVal+(maxVal-minVal)*i/4;
-      const tick=svgEl('text',{x:padL-6,y:yAt(val)+4,'font-size':11,'text-anchor':'end',fill:document.documentElement.dataset.theme==='dark'?'#dae6fa':'#324760'});
+      const tick=svgEl('text',{x:padL-6,y:yAt(val)+4,'font-size':11,'text-anchor':'end',fill:'currentColor'});
       tick.textContent=Number(val.toPrecision(3))+(cfg.mode==='bar_proportions'?'%':'');svg.append(tick);
     }
     if (chartBuild.kind === 'line') {
       const ptsStr = bars
         .map((b, i) => `${(padL + (i + 0.5) * slotW).toFixed(1)},${yAt(b.value).toFixed(1)}`)
         .join(' ');
-      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: '#1E4D8C', 'stroke-width': '2.4' }));
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: 'var(--obs-accent)', 'stroke-width': '2.4' }));
     }
 
     bars.forEach((b, i) => {
@@ -1451,7 +1460,7 @@ export class DiscoverToolsView {
           width: bw,
           height: bh,
           rx: '3',
-          fill: '#1E4D8C',
+          fill: 'var(--obs-accent)',
           style: 'cursor:pointer;',
         });
         r1.addEventListener('click', () => {
@@ -1648,6 +1657,7 @@ export class DiscoverToolsView {
       else if (e.key === 'ArrowDown') { e.preventDefault(); this.rot3d.pitch = Math.max(-1.2, this.rot3d.pitch - 0.08); draw(); }
     });
 
+    canvas.addEventListener('themechange',draw);
     requestAnimationFrame(draw);
     return canvas;
   }
@@ -1662,7 +1672,7 @@ export class DiscoverToolsView {
     }
     const svgEl = stageCard.querySelector('svg.ava-exportable-chart');
     if (!svgEl) return;
-    const xml = new XMLSerializer().serializeToString(svgEl);
+    const xml = chartXml(svgEl);
     const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
     const img = new Image();

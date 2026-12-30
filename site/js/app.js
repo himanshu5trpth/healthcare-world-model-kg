@@ -392,7 +392,7 @@ class AVAObservatoryApp {
     }
     // Re-render 3D canvas chart if currently visible so dark/light background syncs
     if (this.activeDest === 'discover' && this.activeSubtool === 'legacy-chart') {
-      this.discoverTools.renderChartBuilder(this.els.destScrollCanvas);
+      this.els.destScrollCanvas.querySelector('canvas.ava-exportable-canvas')?.dispatchEvent(new Event('themechange'));
     }
     if (announceChange) {
       this.announce(`Theme set to ${this.themeMode} (${this.theme}).`);
