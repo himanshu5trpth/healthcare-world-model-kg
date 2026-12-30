@@ -57,7 +57,8 @@ function inspectMark(box,p,filename,rows,v){
   const total=p.traces.reduce((sum,r)=>sum+(r.y[r.x.findIndex(a=>String(a)===String(x))]||0),0);
   if(total)lines.push(fmt(100*y/total)+'% of stack')
  }
- add(box,'strong',[t.name, ...lines].filter(Boolean).join(' · '));
+ if(t.name)add(box,'strong',t.name);
+ for(const line of lines)add(box,'div',line);
  if(origins[id]){
   add(box,'p',origins[id]+' · Figure '+id+', panel '+panel+' · '+p.title);
   const a=add(box,'a','Open source figure ↗');a.href='./assets/paper-v16/figure-'+id+'-0.pdf';a.target='_blank';
@@ -135,13 +136,19 @@ async function plot(host,p,filename,rows){
  }
  host.replaceChildren();
  const tool=add(host,'div');tool.className='row plot-actions';
- const scroller=add(host,'div');scroller.className='plot-scroll';
+ const split=add(host,'div');split.className='plot-split';
+ const scroller=add(split,'div');scroller.className='plot-scroll';
  const canvas=add(scroller,'div');canvas.className='plot-area';
  if(tall)canvas.style.minWidth='540px';
- const readout=add(host,'div','Select a mark to inspect its value and source.');
- if(p.context&&['parcoords','parcats'].includes(first.type))readout.textContent='Drag to filter or reorder the dimensions. Inspect chart inputs below for source records.';
+ const panel=add(split,'aside');panel.className='point-panel';panel.hidden=true;
+ const bar=add(panel,'div');bar.className='row';add(bar,'h3','Data point');
+ const resize=()=>requestAnimationFrame(()=>{if(canvas.isConnected)Plotly.Plots.resize(canvas)});
+ btn(bar,'Close',()=>{panel.hidden=true;resize()});
+ const readout=add(panel,'div');
+ add(host,'small','Select a chart mark to see its values and source.');
+ if(p.context&&['parcoords','parcats'].includes(first.type))host.lastChild.textContent='Drag to filter or reorder the dimensions. Inspect chart inputs below for source records.';
  readout.className='ava-callout';readout.setAttribute('aria-live','polite');
- readout.style.cssText='overflow-wrap:anywhere;max-height:300px;overflow:auto';
+ readout.style.cssText='overflow-wrap:anywhere;display:grid;gap:12px';
  if(p.context){
   const d=add(host,'details');add(d,'summary','Inspect chart inputs · '+p.context.source);
   d.ontoggle=()=>{if(!d.open||d.children.length>1)return;
@@ -176,7 +183,7 @@ async function plot(host,p,filename,rows){
  const config={displaylogo:false,responsive:true,scrollZoom:false,displayModeBar:'hover'};
  function listen(){
   canvas.on('plotly_click',event=>{
-   const v=event.points?.[0];if(v){inspectMark(readout,p,filename,rows,v);readout.scrollTop=0}
+   const v=event.points?.[0];if(v){if(panel.hidden){panel.hidden=false;resize()}inspectMark(readout,p,filename,rows,v);panel.scrollTop=0;readout.scrollTop=0}
    else if(event.points?.length===0&&p.context&&event.constraints)readout.textContent='Selection from '+p.context.source
 
   })

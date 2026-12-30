@@ -42,17 +42,22 @@ export function install(app,tools){
  const nav=document.createElement('nav');nav.className='lab shortcuts';nav.ariaLabel='Quick access';
  const items=Object.entries(tools).flatMap(([dest,list])=>list.map(x=>({...x,dest})));
  const open=(id)=>{const item=items.find(x=>x.id===id);app.navigateTo(item.dest,id)};
- nav.append(btn('All tools',()=>{
+ document.querySelector('.ava-dest-bar').append(document.getElementById('instrument-island'));
+ const directory=btn('Explore all tools',()=>{
  const box=popup('Find a tool');box.closest('dialog').classList.add('tool-finder');box.innerHTML='<input type="search" aria-label="Search tools" placeholder="Search by task or topic"><div class="tiles"></div>';
  const search=box.firstChild;search.focus();search.oninput=()=>{box.lastChild.replaceChildren();for(const item of items){
  if(!(item.dest+' '+item.label+' '+help[item.id]).toLowerCase().includes(search.value.toLowerCase()))continue;
  const card=document.createElement('article');card.innerHTML='<small></small><p></p>';card.firstChild.textContent=item.dest;card.lastChild.textContent=help[item.id];card.firstChild.after(btn(item.label,()=>{box.closest('dialog').close();open(item.id)}));box.lastChild.append(card)
  }if(!box.lastChild.children.length)box.lastChild.textContent='No matching tools. Try a shorter search.'};search.oninput()
- }));
+ });
+ directory.id='tool-directory';directory.className='btn btn-accent';
+ document.getElementById('btn-open-cmdk').before(directory);
  for(const [id,name] of Object.entries({stories:'▶ Run a story',papers:'Papers · 211','chart-builder':'Live charts · XYZ',downloads:'Downloads'})){
  const b=btn(name,()=>open(id));b.dataset.quick=id;nav.append(b)}
  nav.append(btn('Results',()=>open('results')));nav.append(btn('Figures & equations',()=>location.assign('./paper.html?v=16&figure=1')));
- nav.children[1].after(reviewFlag(()=>selection));
+ const flag=reviewFlag(()=>selection);
+ flag.classList.add('btn','btn-xs','btn-ghost');
+ document.getElementById('btn-interpret').before(flag);
  document.querySelector('.ava-header').append(nav);
  for(const b of document.querySelectorAll('.dock-tool-btn[data-launch-sub], [data-launch-case]')){
  const id=b.dataset.launchSub||'stories';const wrap=document.createElement('div');wrap.className='help-pair';b.replaceWith(wrap);wrap.append(b,helpButton(id,b.firstElementChild.textContent))}
@@ -146,6 +151,10 @@ async function resources(root,app){
  card('Extraction schema','Field definitions and reference notes.',{'Schema · JSON':docs+'Extraction_Schema.json','Knowledge base · Markdown':docs+'Knowledge_Base.md'});
  card('Audit and simulations','Check definitions, statistics and the two sets of 100 fits.',{'Trajectory data · CSV':'analysis/trajectory_200.csv','Summary · JSON':'analysis/trajectory_summary.json','By year · CSV':'analysis/e6_audit_by_year.csv','Modules · CSV':'analysis/ca4_module_vs_eq.csv','Coding rules · CSV':'analysis/e5_coding_rules.csv','Simulations · JSON':'analysis/simulation_benchmarks.json','Agreement · CSV':'analysis/e12_panel_agreement.csv','Defects · CSV':'analysis/e13_seeded_defects.csv'});
  card('Documentation','Graph checksums and research documentation.',{'Manifest · JSON':'analysis/download_manifest.json','Dictionary · Markdown':'analysis/DATA_DICTIONARY.md','Terms · Markdown':'analysis/TERMS.md'});
+ const promptCard=document.createElement('article');
+ promptCard.innerHTML='<h3>Ask another model</h3><p>Copy a review prompt with links to the graph, papers and ontology.</p>';
+ promptCard.append(btn('Review & copy prompt',()=>document.querySelector('.ask-flag').click()));
+ root.lastChild.prepend(promptCard);
  const library=document.createElement('article');library.innerHTML='<h3>Paper figures and equations</h3><p>Browse 26 figures and 15 equations in v16. Select an item to view it or save the original.</p>';
  library.append(btn('Browse figures',()=>location.assign('./paper.html?v=16&figure=1')),btn('Browse equations',()=>location.assign('./paper.html?v=16&equation=1')),btn('Download',()=>pick('Paper collection',{'Figures · ZIP':zip('ava-v16-figures'),'Equations · LaTeX':'downloads/ava-v16-equations.tex'})));root.lastChild.append(library);
  const chart=app.discoverTools.lastChart;

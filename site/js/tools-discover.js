@@ -950,7 +950,12 @@ export class DiscoverToolsView {
     if(scatter)stageCard.append(h('p',{class:'hint-note'},chartBuild.points.length+' points from '+dataset.rows.length+' rows. Overlapping points can represent several records.'));
     ctrlCard.addEventListener('change',()=>{this.selectedMarkProvenance=null},true);
     // Render visual chart
-    stageCard.appendChild(this.renderVisualChart(chartBuild, dataset, cfg, container));
+    const chartFrame=h('div',{class:'plot-split'});
+    const plot=h('div',{class:'plot-scroll'});
+    this.pointFrame=chartFrame;
+    plot.append(this.renderVisualChart(chartBuild, dataset, cfg, container));
+    chartFrame.append(plot);
+    stageCard.append(chartFrame);
 
     stageCard.appendChild(h('p',{class:'hint-note'},'Select a point to see its value and contributing rows.'));
     // Accessible Data Table
@@ -1265,10 +1270,11 @@ export class DiscoverToolsView {
     const rows=(point.records||[]).filter(Boolean);
     const metric=cfg.agg==='count'?'Count':cfg.agg+' '+cfg.yField;
     const ordered=rows.map(row=>Object.fromEntries([...new Set([cfg.xField,cfg.yField,cfg.zField,'seed','method','paper_record_id',...Object.keys(row)])].filter(k=>k in row).map(k=>[k,row[k]])));
-    const dialog=h('dialog',{class:'lab lab-dialog datum','aria-label':'Chart data'},[
+    this.pointFrame.querySelector('.datum')?.remove();
+    const dialog=h('aside',{class:'lab point-panel datum','aria-label':'Chart data'},[
       h('div',{class:'row'},[
         h('h2',{},cfg.xField.replaceAll('_',' ')+' · '+point.label),
-        h('button',{type:'button',onClick:()=>dialog.close()},'Close')
+        h('button',{type:'button',onClick:()=>dialog.remove()},'Close')
       ]),
       h('strong',{},(cfg.mode==='box'?'Min / Q1 / median / Q3 / max':cfg.mode.startsWith('scatter')?'Coordinates':cfg.mode==='heatmap'||cfg.mode==='histogram'?'Count':metric.replaceAll('_',' '))+' · '+point.valueLabel),
       h('p',{},this.lastChart.title),
@@ -1276,8 +1282,7 @@ export class DiscoverToolsView {
       this.buildAccessibleDataTable(ordered,ordered.length)
     ]);
     if(rows.length)dialog.append(h('button',{type:'button',onClick:()=>triggerDownload(this.rowsToCsv(rows),'ava-point.csv','text/csv;charset=utf-8')},'Download these rows'));
-    dialog.onclose=()=>dialog.remove();
-    document.body.append(dialog);dialog.showModal()
+    this.pointFrame.append(dialog)
   }
 
   renderVisualChart(chartBuild, dataset, cfg, container) {

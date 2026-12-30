@@ -76,9 +76,11 @@ export function story(host,app,id,autoplay=false){
  async function note(head,body){show(head,body);return wait(Math.max(3800,body.length*55))}
  async function mistake(){
   if(!await play(failed,fork,failed.length-1,'risk'))return;
-  if(!await note('What went wrong',loss))return;
   $('.setup').textContent=loss;
-  if(!await note('Why this fails',why))return;
+  show('What went wrong',why,[['Continue · Trace the error',trace]]);
+  $('.answers button').focus();
+ }
+ async function trace(){
   if(!await play(failed,failed.length-1,fork,'back'))return;
   if(!await note('The decision · '+({causal:'Score outcomes',intake:'Data adapters',rollout:'Roll out futures',action:'Candidate actions',governance:'Show and approve'})[d.forkComponent],bad)||!await note('Correct input',fix))return;
   await replay()

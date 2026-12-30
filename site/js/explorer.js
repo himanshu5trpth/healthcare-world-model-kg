@@ -32,11 +32,13 @@ export function sheets(root){
  return (rows,pick)=>summaries(summary,rows,['year','screening_role','capability_level'],pick)
 }
 
-const colors={present:'#159578',partial:'#de9a35',absent:'#d76560',not_reported:'#8095b0',not_applicable:'#a594c6',unknown:'#569bc3',not_assessed:'#87959e'};
+const colors={conflicting:'#c45d9a',present:'#159578',partial:'#de9a35',absent:'#d76560',not_reported:'#8095b0',not_applicable:'#a594c6',unknown:'#569bc3',not_assessed:'#87959e'};
 const human=v=>label(String(v)).replace(/^./,a=>a.toUpperCase());
 const color=(v,i)=>colors[v]||['#468ed7','#17a087','#c58835','#9377bd','#dc715a','#5bacc4'][i%6];
 export async function paperGrid(host,selection,inspect,popup,onChange){
+ const loading=el(host,'div','Loading paper ratings and coding rules…');loading.className='grid-loading';loading.setAttribute('role','status');
  const [matrix,ontology]=await Promise.all([readTable('matrix'),fetch('./data/documents/Healthcare_World_Model_Ontology.json').then(r=>r.json())]);
+ loading.remove();
  const byId=new Map(matrix.map(r=>[r.paper_record_id,r]));
  const features=ontology.features;
  const fixed=[['year','Year'],['screening_role','Screening role'],['capability_level','Capability'],['readiness_rung','Readiness'],['n_modules','Modules'],['n_checks','Checks']];
@@ -49,18 +51,36 @@ export async function paperGrid(host,selection,inspect,popup,onChange){
  for(const name of ['Auto charts','Bars','Stacked bars','Donuts'])style.add(new Option(name,name));
  const clear=button(tools,'Clear filters',()=>{reset();render()});
  const pager=el(host,'div');pager.className='row grid-tools';
- const prev=button(pager,'Previous',()=>{page--;render()});
  const info=el(pager,'span');info.setAttribute('role','status');
- const next=button(pager,'Next',()=>{page++;render()});
  const applied=el(pager,'div');applied.className='row';
  const sheet=el(host,'div');sheet.className='sheet kg-matrix';sheet.tabIndex=0;
  const table=el(sheet,'table');table.ariaLabel='Paper assessments by ontology feature';
  const head=el(table,'thead'),body=el(table,'tbody');
  const filters=new Map();
- let rows=[],page=0,sort='paper_record_id',dir=1;
- const size=25;
+ let rows=[],sort='paper_record_id',dir=1;
+ let frame;
+ const legend=el(host,'section');legend.className='rating-key';
+ el(legend,'h3','How to read the ratings');
+ const keys=el(legend,'div');
+ for(const [k,meaning] of Object.entries({
+ present:'The paper meets the feature criteria.',partial:'The paper meets some criteria.',
+ absent:'The paper gives evidence that the feature is absent.',not_reported:'The paper does not report this feature. It may still be present.',
+ not_applicable:'This feature does not apply to the system.',unknown:'The available evidence is unclear.',
+ conflicting:'The evidence points to different conclusions.',not_assessed:'The reviewers did not rate this feature.'
+ })){
+  const item=el(keys,'div');item.style.borderLeft='4px solid '+colors[k];el(item,'strong',human(k));el(item,'p',meaning)
+ }
+ el(legend,'p','A + combines ratings for different assessments in one paper. Select a rating to see the evidence. Select a column chart to filter papers.');
+ const label=el(legend,'label','Coding rules for '),rules=el(label,'select'),guide=el(legend,'div');
+ for(const f of features)rules.add(new Option(f.label,f.id));
+ rules.onchange=()=>{
+  const f=defs.get(rules.value);guide.replaceChildren();
+  for(const [key,val] of Object.entries(f))if(key.startsWith('consider_')||['minimum_evidence','not_sufficient'].includes(key)){
+   const line=el(guide,'p');el(line,'strong',human(key.replace('consider_',''))+' · ');line.append(value(val))
+  }
+ };rules.onchange();
  const get=(r,k)=>defs.has(k)?(byId.get(r.paper_record_id)?.[k]||[]).join(' + ')||'no_assertion':String(r[k]??'ungraded');
- function reset(){filters.clear();module.value='';search.value='';page=0;sheet.scrollLeft=0}
+ function reset(){filters.clear();module.value='';search.value='';sheet.scrollLeft=0}
  function chart(th,k,name,visible){
   const counts=new Map();
   for(const r of visible){const v=get(r,k);counts.set(v,(counts.get(v)||0)+1)}
@@ -75,7 +95,7 @@ export async function paperGrid(host,selection,inspect,popup,onChange){
    for(const [i,[v,n]] of entries.entries()){
     const item=button(box,human(v)+' · '+n+' ('+(100*n/visible.length).toFixed(1)+'%)',()=>{
      if(filters.get(k)===v)filters.delete(k);else filters.set(k,v);
-     box.closest('dialog').close();page=0;render()
+     box.closest('dialog').close();render()
     });
     item.className='distribution-value';item.style.setProperty('--share',100*n/visible.length+'%');item.style.setProperty('--tone',color(v,i))
    }
@@ -128,23 +148,26 @@ export async function paperGrid(host,selection,inspect,popup,onChange){
   const fields=columns.map(f=>[f.id,f.label]).concat(fixed);
   const visible=rows.filter(r=>[...filters].every(([k,v])=>get(r,k)===v));
   visible.sort((a,b)=>dir*get(a,sort).localeCompare(get(b,sort),'en',{numeric:true}));
-  page=Math.max(0,Math.min(page,Math.ceil(visible.length/size)-1));
-  prev.disabled=!page;next.disabled=(page+1)*size>=visible.length;
-  info.textContent=(visible.length?page*size+1:0)+'–'+Math.min((page+1)*size,visible.length)+' of '+visible.length+' papers · '+columns.length+' of '+features.length+' features';
   clear.disabled=!filters.size&&!module.value&&!term;
   applied.replaceChildren();
-  for(const [k,v] of filters)button(applied,(defs.get(k)?.label||human(k))+' · '+human(v)+' ×',()=>{filters.delete(k);page=0;render()});
+  for(const [k,v] of filters)button(applied,(defs.get(k)?.label||human(k))+' · '+human(v)+' ×',()=>{filters.delete(k);render()});
   head.replaceChildren();body.replaceChildren();
   const tr=el(head,'tr');el(tr,'th','Pick');
   for(const [k,name] of [['paper_record_id','ID'],['title','Paper'],...fields]){
    const th=el(tr,'th');th.scope='col';
-   const sortBtn=button(th,name+(sort===k?(dir===1?' ↑':' ↓'):''),()=>{dir=sort===k?-dir:1;sort=k;page=0;render()});
+   const sortBtn=button(th,name+(sort===k?(dir===1?' ↑':' ↓'):''),()=>{dir=sort===k?-dir:1;sort=k;render()});
    sortBtn.title='Sort by '+name;
    if(sort===k)th.setAttribute('aria-sort',dir===1?'ascending':'descending');
    if(k==='title')el(th,'small','Select a rating for evidence');
    else if(k!=='paper_record_id')chart(th,k,name,visible)
   }
-  for(const r of visible.slice(page*size,(page+1)*size)){
+  cancelAnimationFrame(frame);
+  let offset=0;
+  sheet.setAttribute('aria-busy','true');
+  function batch(){
+   if(!host.isConnected)return;
+   const end=Math.min(offset+8,visible.length);
+   for(const r of visible.slice(offset,end)){
    const tr=el(body,'tr'),id=r.paper_record_id,c=el(el(tr,'td'),'input');c.type='checkbox';c.checked=selection.has(id);
    c.disabled=!c.checked&&selection.size>=5;c.setAttribute('aria-label','Select '+id);
    c.onchange=()=>{if(c.checked)selection.add(id);else selection.delete(id);onChange()};
@@ -159,9 +182,14 @@ export async function paperGrid(host,selection,inspect,popup,onChange){
     b.style.setProperty('--tone',colors[v]||'#4598bd')
    }
   }
-  sheet.scrollTop=0
+   offset=end;
+   info.textContent=visible.length+' papers · '+columns.length+' of '+features.length+' features'+(offset<visible.length?' · Loading '+offset+' of '+visible.length:'');
+   if(offset<visible.length)frame=requestAnimationFrame(batch);
+   else sheet.setAttribute('aria-busy','false')
+  }
+  sheet.scrollTop=0;batch()
  }
  search.oninput=module.onchange=()=>{sheet.scrollLeft=0;render()};
  style.onchange=render;
- return {update(list){rows=list;page=0;render()},reset}
+ return {update(list){rows=list;render()},reset}
 }

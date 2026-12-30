@@ -90,6 +90,7 @@ export class CommandPalette {
           h('div', { class: 'ava-cmdk-head' }, [
             h('span', { class: 'ava-cmdk-icon', 'aria-hidden': 'true' }, '⌘'),
             this.inputEl,
+            h('button', {type:'button',class:'btn btn-xs btn-accent',onClick:()=>{this.close();document.getElementById('tool-directory').click()}}, 'Explore all tools'),
             this.countEl,
             h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onClick: () => this.close() }, 'Esc'),
           ]),
